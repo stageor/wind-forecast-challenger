@@ -94,3 +94,26 @@
 - why: part of what it learned is real wind, part is only luck of old days. luck does not come back
 - if i show only 144, everybody is impressed and number is useless. only new days count
 - 234 is better than list without machine learning (261), but not yet better than corrected eirgrid (209)
+
+## 13. my best idea was cheating
+
+- idea: give model also wind of hours around, 1 and 3 hours before and after. miss went from 212 to 205, i was happy
+- problem: for 23:00, "one hour after" is 00:00 of next day. its forecast is made at 00:00 of my day, three hours after 21:00. model saw little bit of future
+- how i fixed it: hours around may only come from same day
+- after that same idea gives 210, not 205. so most of success was cheating
+- lesson: when one idea helps very much, first look for leak, then be happy
+
+## 14. six tries, and nobody has won
+
+- mlflow remembers every try: which columns, which settings, how big is miss
+- 234 with 30 speeds, 229 with directions, 219 with hour, weekday and day of year, 212 with averages, 208 with whole day, 205 with careful learning
+- biggest step was clock. model learns that grid takes less wind when people need less electricity, this is what i think
+- 205 is better than corrected eirgrid (209), but lead is only 4. i drew 181 days again and again, 3,000 times: lead can be from -11 to 19. 0 is inside, so it can be luck
+- so i do not write "i beat eirgrid". i write "same as eirgrid, on these days"
+
+## 15. old weather costs a lot in evening
+
+- before 18:00 my model misses by 188 and corrected eirgrid by 211
+- from 18:00 it is 254 against 203
+- why: from 18:00 i take forecast from 2 days before, because "1 day before" is made too late (story 8). archive has nothing between
+- in real life i will have newer weather for evening, so i expect it gets better there. new days will show if this is true

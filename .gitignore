@@ -5,3 +5,6 @@ __pycache__/
 data/raw_wind/
 data/raw_weather/
 data/table.csv
+mlflow.db
+mlruns/
+mlartifacts/
