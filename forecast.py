@@ -8,8 +8,7 @@ import joblib
 import pandas
 import requests
 
-from clean_wind import add_world_time, make_hours
-from eirgrid import get_rows
+from live_wind import get_live_hours
 from my_model import ask_my_model
 from simple_rules import correct_eirgrid
 
@@ -61,19 +60,6 @@ def get_weather(day):
     return pandas.DataFrame(columns, index=hours)
 
 
-def get_eirgrid(day):
-    # irish day is one hour away from utc day in summer, so take next day too
-    next_day = day + timedelta(days=1)
-    rows = get_rows("day", day, day) + get_rows("day", next_day, next_day)
-    table = pandas.DataFrame(rows).rename(columns={"FieldName": "name", "Value": "megawatt"})
-    table["megawatt"] = pandas.to_numeric(table["megawatt"])
-    table["time_ireland"] = pandas.to_datetime(table["EffectiveTime"], format="%d-%b-%Y %H:%M:%S")
-
-    forecast = make_hours(add_world_time(table[table["name"] == "WIND_FCAST"].copy()))
-    forecast.index = forecast.index.tz_localize(None)
-    return forecast
-
-
 def show(result, day):
     print()
     print("wind power in ireland,", day.strftime("%d %B %Y"), "in megawatt")
@@ -102,14 +88,15 @@ if __name__ == "__main__":
         sys.exit(0)
 
     everything = joblib.load(model_file)
+    eirgrid_list = pandas.Series(everything["eirgrid_list"])
     weather = get_weather(tomorrow)
     speed_names = [name for name in weather.columns if name.endswith("_speed")]
 
     result = pandas.DataFrame(index=weather.index)
     result.index.name = "hour_utc"
     result["my_forecast"] = ask_my_model(everything["my_model"], weather).clip(lower=0)
-    result["eirgrid"] = get_eirgrid(tomorrow)
-    result["eirgrid_corrected"] = correct_eirgrid(everything["eirgrid_list"], result["eirgrid"])
+    result["eirgrid"] = get_live_hours("WIND_FCAST", tomorrow, tomorrow)
+    result["eirgrid_corrected"] = correct_eirgrid(eirgrid_list, result["eirgrid"])
     result["average_wind"] = weather[speed_names].mean(axis=1)
     result["made_at_utc"] = now.strftime("%Y-%m-%d %H:%M")
     result = result.round(1)

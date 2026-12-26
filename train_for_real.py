@@ -16,7 +16,7 @@ if __name__ == "__main__":
 
     everything = {
         "my_model": train_my_model(table),
-        "eirgrid_list": learn_eirgrid_list(table),
+        "eirgrid_list": learn_eirgrid_list(table).to_dict(),
         "learned_from": str(table.index[0].date()),
         "learned_until": str(table.index[-1].date()),
     }

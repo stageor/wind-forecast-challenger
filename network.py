@@ -58,21 +58,23 @@ def train_one_network(numbers, real_wind, start_number):
 def train_team(learning_columns, real_wind):
     columns = make_clock_round(learning_columns)
     # network learns better when all columns have same size: average 0, spread 1
-    average = columns.mean()
-    spread = columns.std()
-    numbers = torch.tensor(((columns - average) / spread).to_numpy(), dtype=torch.float32)
+    # only simple numpy numbers and names go in model file, pandas tables open only with same packages
+    average = columns.mean().to_numpy()
+    spread = columns.std().to_numpy()
+    numbers = torch.tensor((columns.to_numpy() - average) / spread, dtype=torch.float32)
     wind_in_gigawatt = torch.tensor(real_wind.to_numpy() / 1000, dtype=torch.float32)
 
     networks = []
     for start_number in range(1, number_of_networks + 1):
         networks.append(train_one_network(numbers, wind_in_gigawatt, start_number))
-    return {"networks": networks, "average": average, "spread": spread}
+    column_names = [str(name) for name in columns.columns]
+    return {"networks": networks, "column_names": column_names, "average": average, "spread": spread}
 
 
 def ask_each_network(team, columns):
-    round_columns = make_clock_round(columns)
+    round_columns = make_clock_round(columns)[team["column_names"]]
     numbers = torch.tensor(
-        ((round_columns - team["average"]) / team["spread"]).to_numpy(), dtype=torch.float32
+        (round_columns.to_numpy() - team["average"]) / team["spread"], dtype=torch.float32
     )
     forecasts = pandas.DataFrame(index=columns.index)
     with torch.no_grad():

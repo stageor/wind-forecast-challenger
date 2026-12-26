@@ -143,3 +143,20 @@
 - european weather service finishes its 12:00 run at about 20:20 utc, i looked it up. so my rule with 21:00 was right
 - program saves forecast only after 20:00 utc, and it never changes saved forecast. if evening is missed, there is no forecast for this day. hole is more honest than late forecast
 - columns must have same order as in learning. i checked it: same weather through both ways gives same numbers
+
+## 19. robot and public score
+
+- every evening at 21:07 utc robot on github makes forecast, saves it and scores days that are over. my mac can be off
+- forecast is more important than score. if eirgrid does not send real wind, score waits for next evening, but forecast is saved
+- every forecast is scored on same hours. if one of them has no number for one hour, this hour goes out for all
+- for first 30 days program writes "too early to say who is better". one lucky week is not proof
+- i wrote 9 tests with small made up data. then i broke code in 5 ways on purpose, for example i let model see next day. every time test became red. test that can not become red is worth nothing
+
+## 20. works on my mac, red on github
+
+- first run of robot was red after one minute: no module named pyarrow
+- i never wrote pyarrow anywhere. mlflow brought it to my mac, pandas saw it and used it inside my saved model. robot has no mlflow, so it could not open model file
+- quick repair would be to install pyarrow on robot too. but then next hidden package breaks it again
+- better repair: model file keeps only simple numbers and names, no pandas tables. now it opens everywhere with same scikit-learn and torch
+- i tested it with new empty python, which has only packages from requirements.txt. old file gives same error there, new file works, and forecast is exactly same
+- lesson: "works on my computer" is no test. test must run on clean computer
