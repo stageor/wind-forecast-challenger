@@ -1,0 +1,68 @@
+# what broke and how i fixed it
+
+## 1. january had only 30 days
+
+- what i wanted: all wind numbers since march 2024, month by month
+- problem: i asked eirgrid for 1 january to 31 january, answer started on 2 january. no error, no warning
+- why: month of eirgrid is not real month. it is always last 30 days before end date, start date is ignored
+- so every month with 31 days would lose its first day, and i would maybe never see it
+- how i fixed it: program asks in blocks of 30 days, and counts days that came in each block
+- lesson: when data comes from other people, count it
+
+## 2. fight must be fair
+
+- i want to compare my forecast with forecast of eirgrid
+- problem: old days on their page have only one forecast, and nobody says when it was made. maybe it was made in evening before, maybe one hour before
+- if theirs is newer than mine, they know more than me, and comparison is not fair
+- how i fix it: from now on program saves their forecast for tomorrow, with time when i saw it. mine will be saved in same minute
+
+## 3. one hour that does not exist, one hour that comes two times
+
+- eirgrid writes irish time, and irish clock changes two times each year
+- spring: clock jumps from 01:00 to 02:00. eirgrid leaves 12 empty values there in three years. it looks like hole, but nothing is missing
+- autumn: 01:00 comes two times. eirgrid gives real wind only one time, and nobody says which of two hours it is. i do not guess, both hours go out
+- how i fixed it: everything is saved in utc, time without summer and winter clock
+- 6 hours of 24,720 are lost with this
+
+## 4. wind that stood still for 8 hours
+
+- on 1 may 2025 from 02:15 to 10:15 every value is 145 megawatt, 33 times same number. after that it jumps to 275
+- wind of whole country is never so quiet, so number was stuck. next longest repeat is only 6 values, on calm summer morning with 2 megawatt
+- how i fixed it: same number for two hours or longer goes out
+- last project had no check for stuck sensor and found 0 of 20. this time i have one
+
+## 5. their old forecasts are not old
+
+- i looked at which time of day forecast of eirgrid makes big jump. 667 of 866 big jumps are at 00:00, 06:00, 12:00 or 18:00 utc
+- so they make new forecast four times each day, and old days on their page show newest one. this is my conclusion from numbers, they do not write it
+- it means their number for 15:00 can come from 12:00 of same day. mine must be ready one day before
+- so for old days i call it eirgrid_newest, and i write that they have advantage. only new days, saved by my program in same minute, are fair fight
+
+## 6. answer was older than page
+
+- one value was empty in my download: 25 december 2026, 23:45. but on page of eirgrid it was already there some minutes before
+- so big answer for 30 days was probably older copy, saved on their server. i can not see it from outside, it is my guess
+- how i fixed it: newest block is always asked again, next time value is there
+
+## 7. model must not see future
+
+- to learn, model needs weather of old days. easy way is to take real weather of that day, it is free too
+- problem: this is cheating. when i make forecast for tomorrow, nobody knows real weather of tomorrow. model would look very good in test and bad in real life
+- how i fixed it: open-meteo has archive of old forecasts, what weather services said 1 day and 2 days before. i take only these
+- this archive has wind at 100 meters only since march 2024, so my data starts there
+- ten places are real wind farms, with coordinates from wikipedia list. they stand in nine counties, and these counties have 80 of 100 megawatt of irish wind power, numbers of wind energy ireland from march 2026
+- three weather services, not one: europe, germany and america. when they disagree, forecast is difficult
+
+## 8. what did i know at 21:00
+
+- my forecast for tomorrow will be made at 21:00 utc, evening before. so table must only have weather which was finished at this time
+- problem: archive has "1 day before" for every hour. for tomorrow 23:00 this means today 23:00, two hours after my forecast. this is small look into future
+- how i saw it: numbers jump at 00:00, 06:00, 12:00 and 18:00, so each of these times starts new weather forecast
+- how i fixed it: at 21:00 newest finished one is from 12:00. hours before 18:00 take "1 day before", hours from 18:00 take "2 days before"
+- evening hours get older weather with this, so they will be more difficult. but it is honest
+
+## 9. more wind, not always more power
+
+- i put wind in groups and looked at real power of each group
+- at 3 meters per second there is almost nothing, between 5 and 12 it climbs fast, after 15 it stays nearly same
+- so straight line can not describe it. model must be able to learn curve
