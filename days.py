@@ -20,6 +20,15 @@ def get_practice_days(table):
     return table[(table.index >= first_practice_day) & (table.index < first_exam_day)]
 
 
+def get_days_before_exam(table):
+    return table[table.index < first_exam_day]
+
+
+def get_exam_days(table):
+    day_after_exam = pandas.Timestamp(last_exam_day) + pandas.Timedelta(days=1)
+    return table[(table.index >= first_exam_day) & (table.index < day_after_exam)]
+
+
 def count_days(rows):
     return len(set(rows.index.date))
 

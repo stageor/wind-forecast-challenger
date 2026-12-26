@@ -1,12 +1,18 @@
+import os
+
+# mlflow sends usage numbers to its makers, i switch this off
+os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
+
 import mlflow
 import pandas
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from columns import make_columns
 from days import get_average_miss, get_learning_days, get_practice_days, read_table
+from luck import compare_with_eirgrid
+from my_model import all_groups, careful_settings
 from network import ask_each_network, train_team
 from simple_rules import eirgrid_corrected
-from tries import all_groups, careful_settings, compare_with_eirgrid
 
 if __name__ == "__main__":
     table = read_table()
@@ -48,4 +54,5 @@ if __name__ == "__main__":
     print("bars start at 180")
 
     forecast_of_eirgrid = eirgrid_corrected(learning_days, practice_days)
-    compare_with_eirgrid(real_wind, forecasts["9 trees and team together"], forecast_of_eirgrid)
+    for line in compare_with_eirgrid(real_wind, forecasts["9 trees and team together"], forecast_of_eirgrid):
+        print(line)
