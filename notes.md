@@ -66,3 +66,23 @@
 - i put wind in groups and looked at real power of each group
 - at 3 meters per second there is almost nothing, between 5 and 12 it climbs fast, after 15 it stays nearly same
 - so straight line can not describe it. model must be able to learn curve
+
+## 10. lock exam before first model
+
+- 1,023 days are cut in three parts, in order of time. model never learns from day that comes after exam day
+- learning: 8 march 2024 to 31 december 2025, 664 days
+- practice: 1 january to 30 june 2026, 181 days. here i try ideas as often as i want
+- exam: 1 july to 25 december 2026, 178 days. models see it one time, at end
+- this is pushed before first model exists, so nobody can say i moved it later
+- honest: i saw averages of exam days while i cleaned data, but no model and no rule was tried on them
+- simple rules come first. "tomorrow is like today" misses by 842 megawatt, it is worse than always saying average, 792. wind does not remember yesterday
+
+## 11. my simple list was better than eirgrid. too good to be true
+
+- list without any machine learning misses by 261 megawatt, eirgrid by 318. i did not believe it
+- why: forecast of eirgrid is 263 megawatt too high on average, and most in strong wind
+- eirgrid says what wind farms could make. but often grid can not take it all, and wind farms are told to make less. eirgrid writes that in first half of 2026 this was 13.2 percent of wind (https://www.eirgrid.ie/news/eirgrid-statement-renewable-integration-and-dispatch-down)
+- 13.2 percent would be about 220 megawatt in these days, so it explains most of it
+- so it is not fair to say "i beat eirgrid" with this number. they answer other question
+- how i fixed it: i correct their forecast with same list trick, learned from learning days. then it misses by 209. this is number i want to beat
+- it gets worse over time: in 2024 they were 90 too high, in 2025 160, in spring 2026 already 308. world changes, and model that learned from old days will slowly get wrong too
