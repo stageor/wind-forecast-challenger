@@ -86,3 +86,11 @@
 - so it is not fair to say "i beat eirgrid" with this number. they answer other question
 - how i fixed it: i correct their forecast with same list trick, learned from learning days. then it misses by 209. this is number i want to beat
 - it gets worse over time: in 2024 they were 90 too high, in 2025 160, in spring 2026 already 308. world changes, and model that learned from old days will slowly get wrong too
+
+## 12. first model knows old days too well
+
+- first model is gradient boosting from scikit-learn, 100 small trees, each one repairs mistakes of trees before. it gets only 30 wind speeds
+- on days it knows it misses by 144 megawatt, on new days by 234
+- why: part of what it learned is real wind, part is only luck of old days. luck does not come back
+- if i show only 144, everybody is impressed and number is useless. only new days count
+- 234 is better than list without machine learning (261), but not yet better than corrected eirgrid (209)
