@@ -106,14 +106,24 @@
 ## 14. six tries, and nobody has won
 
 - mlflow remembers every try: which columns, which settings, how big is miss
-- 234 with 30 speeds, 229 with directions, 219 with hour, weekday and day of year, 212 with averages, 208 with whole day, 205 with careful learning
+- 234 with 30 speeds, 229 with directions, 219 with hour, weekday and day of year, 212 with averages, 208 with whole day, 204 with careful learning
 - biggest step was clock. model learns that grid takes less wind when people need less electricity, this is what i think
-- 205 is better than corrected eirgrid (209), but lead is only 4. i drew 181 days again and again, 3,000 times: lead can be from -11 to 19. 0 is inside, so it can be luck
+- 204 is better than corrected eirgrid (209), but lead is only 5. i drew 181 days again and again, 3,000 times: lead can be from -10 to 20. 0 is inside, so it can be luck
 - so i do not write "i beat eirgrid". i write "same as eirgrid, on these days"
 
 ## 15. old weather costs a lot in evening
 
 - before 18:00 my model misses by 188 and corrected eirgrid by 211
-- from 18:00 it is 254 against 203
+- from 18:00 it is 252 against 203
 - why: from 18:00 i take forecast from 2 days before, because "1 day before" is made too late (story 8). archive has nothing between
 - in real life i will have newer weather for evening, so i expect it gets better there. new days will show if this is true
+
+## 16. two different students are better than one good student
+
+- small neural network from pytorch: two layers with 128 and 64 neurons. alone it misses by about 213, trees are better with about 204
+- same network with other start number gives other result, between 208 and 214 when i tried it. so one network is partly luck
+- team of five networks, average of their answers: about 206
+- average of trees and team: about 198, better than both
+- why: trees and networks make different mistakes. when one is too high and other too low, average is nearer to truth
+- lead over corrected eirgrid is now about 10, but range is still about -4 to 25. it looks good, and it is still not proof
+- on other computer all these numbers move by about 1, because random numbers and rounding are not same
