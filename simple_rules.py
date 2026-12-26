@@ -39,15 +39,21 @@ def wind_list(learning_days, days_to_forecast):
     return group_of_forecast.map(power_of_group)
 
 
-def eirgrid_corrected(learning_days, days_to_forecast):
+def learn_eirgrid_list(learning_days):
     # eirgrid says what wind farms could make, but grid often tells them to make less
     # same trick as wind list: group is 250 megawatt wide, and gives average real power
     group_of_learning = (learning_days["eirgrid_newest"] // 250).astype(int)
-    power_of_group = learning_days["real_wind"].groupby(group_of_learning).mean()
+    return learning_days["real_wind"].groupby(group_of_learning).mean()
 
-    strongest_group = power_of_group.index.max()
-    group_of_forecast = (days_to_forecast["eirgrid_newest"] // 250).astype(int).clip(upper=strongest_group)
-    return group_of_forecast.map(power_of_group)
+
+def correct_eirgrid(eirgrid_list, forecast_of_eirgrid):
+    strongest_group = eirgrid_list.index.max()
+    group_of_forecast = (forecast_of_eirgrid // 250).clip(upper=strongest_group)
+    return group_of_forecast.map(eirgrid_list)
+
+
+def eirgrid_corrected(learning_days, days_to_forecast):
+    return correct_eirgrid(learn_eirgrid_list(learning_days), days_to_forecast["eirgrid_newest"])
 
 
 if __name__ == "__main__":

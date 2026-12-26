@@ -127,3 +127,19 @@
 - why: trees and networks make different mistakes. when one is too high and other too low, average is nearer to truth
 - lead over corrected eirgrid is now about 10, but range is still about -4 to 25. it looks good, and it is still not proof
 - on other computer all these numbers move by about 1, because random numbers and rounding are not same
+
+## 17. final exam: ahead, but not proven
+
+- rules went on github at 11:45:17, result at 11:45:37 on 26 december 2026. nobody can say i changed rules after
+- 178 days that no model saw before: my model misses by 176 megawatt, corrected eirgrid by 185, eirgrid without correction by 221
+- lead is 9, with other days it could be -3 to 21. 0 is inside. my own rule says: not proven. so i do not say "better than eirgrid"
+- for old days eirgrid has newer weather than me, up to 12 hours and more. so to be same as they are is already good
+- i was afraid that model knows practice days by heart. but exam was even better than practice (176 and 198). in autumn eirgrid also got better, so days were easier for both
+- look at december alone: my model 265, eirgrid without correction 207. model was 158 too low. maybe grid stopped less wind there. this is what drift check must find
+
+## 18. real life is not same as table
+
+- in table i had one row for each hour, ready and clean. for tomorrow i must ask three addresses, and every one can fail
+- european weather service finishes its 12:00 run at about 20:20 utc, i looked it up. so my rule with 21:00 was right
+- program saves forecast only after 20:00 utc, and it never changes saved forecast. if evening is missed, there is no forecast for this day. hole is more honest than late forecast
+- columns must have same order as in learning. i checked it: same weather through both ways gives same numbers

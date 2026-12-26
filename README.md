@@ -2,7 +2,36 @@
 
 Every evening, this project will say how much electricity Ireland's wind farms make tomorrow, hour by hour. The forecast is saved here before the day starts. One day later it gets a public score, next to the forecast of EirGrid, the company that runs the Irish grid.
 
-**This project is under construction.** The data part is ready. The models, the daily forecast and the live page come next.
+**This project is under construction.** The model is ready and has done its final exam. The daily run, the public score and the live page come next.
+
+## Result of the final exam
+
+178 days, from 1 July to 25 December 2026. No model saw them before. The rules were pushed before the exam ran, and it ran one time. `exam_result.txt` has the full output.
+
+| Forecast | Average miss in megawatt |
+|---|---|
+| Tomorrow is like today | 778 |
+| Always the average | 751 |
+| List of wind speeds, no machine learning | 247 |
+| EirGrid, as published | 221 |
+| EirGrid, corrected | 185 |
+| **This model** | **176** |
+
+**Is it better than EirGrid? Not proven.** The lead is 9 megawatt, but with other days it could be anything from -3 to 21. Zero is inside this range, so it can be luck.
+
+Two things make this comparison difficult:
+
+- EirGrid forecasts what the wind farms could make. The real number is lower, because the grid can not always take all the wind. "Corrected" means that this usual difference is taken out.
+- On old days, EirGrid's page shows the newest version of its forecast. It knows newer weather than a forecast from the evening before.
+
+## The model
+
+The forecast is the average of two parts:
+
+- **Trees:** gradient boosting from scikit-learn, 600 small trees.
+- **Network:** a team of five small neural networks from PyTorch, with two layers each.
+
+Each part alone was weaker than both together, because they make different mistakes. The input is the wind at 10 wind farms from three weather services, the hour, the weekday and the day of the year.
 
 ## The data
 
@@ -28,9 +57,13 @@ python get_wind.py
 python clean_wind.py
 python get_weather.py
 python make_table.py
+python train_for_real.py
+python forecast.py
 ```
 
 `get_wind.py` takes about 5 minutes and `get_weather.py` up to an hour, because both ask slowly. If one stops, run it again. Finished parts stay.
+
+`simple_rules.py`, `first_model.py`, `tries.py` and `network_tries.py` show how the model grew. The last two also need `pip install -r requirements-tries.txt`, because MLflow keeps the list of all tries.
 
 `notes.md` tells what broke and how I fixed it.
 
