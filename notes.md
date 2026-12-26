@@ -165,7 +165,7 @@
 
 - model learned from old days. when world changes, it does not know it. so every evening program looks at last 14 scored days
 - two questions: is forecast always too high or too low? is my miss much bigger than miss of corrected eirgrid?
-- limits come from practice days: worst 14 days there were 106 megawatt too low, and 1.27 times miss of eirgrid. so i took 120 and 1.4. on practice days alarm never rings
+- limits come from practice days: worst 14 days there were 108 megawatt too low, and 1.27 times miss of eirgrid. so i took 120 and 1.4. on practice days alarm never rings
 - then i looked at exam days: alarm rings on 24 of 178 days. few days in october and november, and nearly every day from 6 december
 - second question did not ring in december, because corrected eirgrid was wrong in same way. with only this question i would miss it. so two different questions are better than one
 - there is third alarm: day has forecast but no score after 4 days. program that stops quietly is worst kind of problem
@@ -176,6 +176,14 @@
 - on old days challenger misses by 182 and 162, champion by 198 and 176. but eirgrid had newer weather on old days, so this is not fair proof. only live days are fair, there both are made at same evening
 - first i tried other challenger: take away average mistake of last weeks. on practice days it did not help, so i threw it away
 - who looks at score every day finds one lucky day and shouts "won". so i look only after 30, 60, 90 days
-- i played this rule 300 times with challenger that is only as good as champion. with one win it became champion in 11 of 100 plays. with two wins one after other only in 4 of 100
-- when challenger is really better, it still wins in 95 of 100 plays, but it needs about three months. slow and honest
+- i played this rule 300 times with challenger that is only as good as champion. with one win it became champion in 10 of 100 plays. with two wins one after other only in 5 of 100
+- when challenger is really better, it still wins in 94 of 100 plays, but it needs about three months. slow and honest
 - rule went on github before first live day
+
+## 23. page that gets numbers by itself
+
+- robot saves new forecast every evening. but github does not build my page again when robot pushes, only when i push. so page would show old forecast forever
+- repair: page has no numbers inside. when somebody opens it, it takes newest files from my repository
+- before first forecast there is no file. so page shows last exam day and says that first forecast comes in evening. empty page looks broken
+- i tried page in five situations: no forecast yet, one forecast, 5 scored days, 40 scored days with alarm, and github does not answer
+- on 25 december, day that page shows first, my model lost against corrected eirgrid (366 and 219). i left it like this. page that shows only good days is advertisement

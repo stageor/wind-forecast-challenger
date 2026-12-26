@@ -1,14 +1,14 @@
 # Wind Forecast Challenger
 
-Every evening, this project will say how much electricity Ireland's wind farms make tomorrow, hour by hour. The forecast is saved here before the day starts. One day later it gets a public score, next to the forecast of EirGrid, the company that runs the Irish grid.
+Every evening, this project says how much electricity Ireland's wind farms will make tomorrow, hour by hour. The forecast is saved here before the day starts. One day later it gets a public score, next to the forecast of EirGrid, the company that runs the Irish grid.
 
-**This project is under construction.** The model is ready and has done its final exam. The daily run, the public score and the live page come next.
+**See it live: https://stageor.github.io/wind-forecast-challenger/**
 
 ## Result of the final exam
 
 178 days, from 1 July to 25 December 2026. No model saw them before. The rules were pushed before the exam ran, and it ran one time. `exam_result.txt` has the full output.
 
-| Forecast | Average miss in megawatt |
+| Forecast | Average miss in megawatts |
 |---|---|
 | Tomorrow is like today | 778 |
 | Always the average | 751 |
@@ -17,12 +17,27 @@ Every evening, this project will say how much electricity Ireland's wind farms m
 | EirGrid, corrected | 185 |
 | **This model** | **176** |
 
-**Is it better than EirGrid? Not proven.** The lead is 9 megawatt, but with other days it could be anything from -3 to 21. Zero is inside this range, so it can be luck.
+**Is it better than EirGrid? Not proven.** The lead is 9 megawatts, but with other days it could be anything from -3 to 21. Zero is inside this range, so it can be luck.
 
 Two things make this comparison difficult:
 
-- EirGrid forecasts what the wind farms could make. The real number is lower, because the grid can not always take all the wind. "Corrected" means that this usual difference is taken out.
+- EirGrid forecasts what the wind farms could make. The real number is lower, because the grid cannot always take all the wind. "Corrected" means that this usual difference is taken out.
 - On old days, EirGrid's page shows the newest version of its forecast. It knows newer weather than a forecast from the evening before.
+
+## What happens every evening
+
+A robot on GitHub Actions starts after 21:00 UTC and runs `daily.py`:
+
+1. `forecast.py` asks three weather services for tomorrow's wind and saves the forecast in `forecasts/`. A saved forecast is never changed. If an evening is missed, that day has no forecast.
+2. `score.py` compares finished days with the real wind power. Every forecast is scored on the same hours. `scores.csv` has all days.
+3. `check.py` looks for trouble and writes `health.json`, which the live page shows.
+
+Two rules were on GitHub before the first live day:
+
+- **Alarm:** it rings when the average of the last 14 days is more than 120 megawatts too high or too low, or when the model's miss is 1.4 times as big as the miss of corrected EirGrid. On the practice days it never rang. On the 178 exam days it would have rung on 24, most of them in December, when the model really was too low.
+- **Challenger:** the average of the model and corrected EirGrid is tested on the same live days. It replaces the model only if it wins two checks one after the other, and there is one check every 30 days. With one win, a challenger that is no better would get in by luck in about 10 of 100 tries. With two wins, in about 5.
+
+The robot only reports. Changing the model stays a decision for a person.
 
 ## The model
 
@@ -61,9 +76,11 @@ python train_for_real.py
 python forecast.py
 ```
 
+The tests need `pip install -r requirements-tries.txt`, then `python -m pytest`.
+
 `get_wind.py` takes about 5 minutes and `get_weather.py` up to an hour, because both ask slowly. If one stops, run it again. Finished parts stay.
 
-`simple_rules.py`, `first_model.py`, `tries.py` and `network_tries.py` show how the model grew. The last two also need `pip install -r requirements-tries.txt`, because MLflow keeps the list of all tries.
+`simple_rules.py`, `first_model.py`, `tries.py` and `network_tries.py` show how the model grew. The last two need `requirements-tries.txt` too, because MLflow keeps the list of all tries. `try_checks.py` tries the alarm and the challenger rule on old days.
 
 `notes.md` tells what broke and how I fixed it.
 

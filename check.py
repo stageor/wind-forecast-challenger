@@ -6,6 +6,8 @@ import pandas
 
 from challenger import compare_all_days, days_between_looks, has_challenger_won, make_looks
 from drift import days_i_look_at, find_drift, get_times_eirgrid, get_too_high
+from luck import get_range_of_lead
+from score import days_before_i_compare
 
 score_file = Path("scores.csv")
 result_folder = Path("results")
@@ -55,6 +57,15 @@ if __name__ == "__main__":
         print("::warning::" + alarm)
     if len(health["alarms"]) == 0:
         print("no alarm")
+
+    # live page shows this lead
+    if len(scores) >= days_before_i_compare:
+        lead, lowest, highest = get_range_of_lead(scores["eirgrid_corrected_miss"], scores["my_forecast_miss"])
+        health["my_lead"] = {
+            "lead": round(float(lead), 1),
+            "lowest": round(float(lowest), 1),
+            "highest": round(float(highest), 1),
+        }
 
     days = compare_all_days(result_folder)
     health["looks_at_challenger"] = make_looks(days)

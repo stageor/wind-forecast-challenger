@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wind Forecast Challenger</title>
+<meta name="description" content="Every evening a small model says how much power Ireland's wind farms will make tomorrow. The next day it gets a public score, next to the forecast of the grid company.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0d0f'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='28' font-weight='700' fill='%23f3f4f6' text-anchor='middle'%3ESG%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #14181c; --soft: #59626a; --rule: #e1e6e9; --mist: #f3f6f7;
+  --mine: #0a6fae; --mine-light: #dcebf5; --corrected: #c2611f; --eirgrid: #8a939b; --land: #e4e8ea;
+  --show: "Spectral", Georgia, serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --edge: 2rem;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); background: #fff; font: 400 17px/1.6 var(--sans); }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+button, select { font: inherit; color: inherit; }
+.wrap { max-width: 84rem; margin: 0 auto; padding: 0 var(--edge); }
+[hidden] { display: none !important; }
+
+.top { border-bottom: 1px solid var(--rule); }
+.top .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-top: 1.05rem; padding-bottom: 1.05rem; }
+.top a { text-decoration: none; }
+.top a:hover { text-decoration: underline; }
+.brand { font: 300 19px/1.3 var(--show); letter-spacing: -0.01em; }
+.top nav { font-size: 15px; white-space: nowrap; }
+
+h1 { font: 300 clamp(32px, 4.6vw, 64px)/1.06 var(--show); letter-spacing: -0.03em; margin: 0 0 1.2rem; max-width: 17em; text-wrap: balance; }
+h2 { font: 300 30px/1.2 var(--show); letter-spacing: -0.015em; margin: 0; }
+h3 { font: 300 23px/1.25 var(--show); letter-spacing: -0.01em; margin: 0; }
+p { text-wrap: pretty; }
+.intro { padding-top: 3rem; padding-bottom: 1.8rem; }
+.intro p { margin: 0; max-width: 46rem; }
+
+.views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem; min-height: 2.6rem; }
+.views button { padding: 0.25rem 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--soft); cursor: pointer; }
+.views button:hover { color: var(--ink); }
+.views button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.views select { padding: 0.35rem 0.5rem; border: 1px solid #b4bcc3; border-radius: 6px; background: #fff; }
+
+.day-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem 4rem; align-items: start; margin-top: 1.5rem; }
+.story { margin: 0.7rem 0 0; max-width: 36rem; min-height: 4.8em; }
+.when { margin: 0.5rem 0 0; color: var(--soft); font-size: 15px; }
+.values { display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.values li { min-width: 7.4rem; }
+.values span { display: block; color: var(--soft); font-size: 15px; }
+.values i { display: inline-block; width: 16px; margin-right: 0.5rem; vertical-align: 4px; border-top: 3px solid; }
+.values i.land { height: 12px; border: 0; background: #c9d0d4; vertical-align: -1px; }
+.values i.dash { border-top-style: dashed; border-top-width: 2px; }
+.values b { font: 300 32px/1.25 var(--show); letter-spacing: -0.02em; }
+.values small { font-size: 14px; color: var(--soft); }
+
+.sky { display: block; width: 100%; height: 400px; touch-action: pan-y; }
+.sky text { font: 400 13px var(--sans); fill: var(--soft); }
+.sky .height { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; stroke-opacity: 0.85; }
+.under { padding-top: 1rem; padding-bottom: 5rem; }
+.under p { margin: 0; color: var(--soft); font-size: 15px; max-width: 52rem; }
+details { margin-top: 1rem; font-size: 15px; }
+summary { cursor: pointer; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.6rem 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; vertical-align: middle; }
+td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+thead th, thead td { color: var(--soft); font-size: 15px; vertical-align: bottom; }
+details table { max-width: 44rem; margin-top: 0.6rem; }
+details th, details td { padding: 0.25rem 0 0.25rem 0.8rem; }
+details th:first-child { padding-left: 0; }
+.bar { display: block; height: 12px; border-radius: 0 3px 3px 0; background: #a9b2b9; }
+.bar.mine { background: var(--mine); }
+.bar.corrected { background: var(--corrected); }
+tr.me th { font-weight: 600; }
+
+.score { background: var(--mist); }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 4rem; padding-top: 4.6rem; padding-bottom: 4.8rem; }
+.two p { margin: 1rem 0 0; max-width: 36rem; }
+.score th, .score td { border-color: #d5dce0; }
+.name { width: 40%; padding-right: 1rem; }
+.long { width: 34%; }
+
+.watch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 4rem; padding-top: 4.6rem; padding-bottom: 4.6rem; }
+.watch p { margin: 0.7rem 0 0; max-width: 36rem; }
+.alarm { color: #a03412; font-weight: 500; }
+
+.line-below { border-top: 1px solid var(--rule); }
+.months { margin-top: 2.6rem; }
+.track { position: relative; display: block; height: 14px; }
+.track::before { content: ""; position: absolute; left: 0; right: 0; top: 6.5px; height: 1px; background: var(--rule); }
+.track i { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+.months .place { width: 42%; padding-right: 1.4rem; }
+.months .number { padding-left: 1rem; }
+.closer { font-weight: 600; }
+
+.night { margin: 1.4rem 0 0; padding: 0; list-style: none; counter-reset: step; }
+.night li { position: relative; padding: 0.7rem 0 0.7rem 2.2rem; border-bottom: 1px solid var(--rule); counter-increment: step; }
+.night li::before { content: counter(step); position: absolute; left: 0; font: 300 23px/1.2 var(--show); }
+
+footer { border-top: 1px solid var(--rule); color: var(--soft); font-size: 15px; }
+footer .wrap { padding-top: 1.6rem; padding-bottom: 2.4rem; }
+footer p { margin: 0 0 0.5rem; max-width: 60rem; }
+
+@media (max-width: 62rem) {
+  .two, .watch, .day-head { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
+  .day-head { gap: 0.8rem; }
+  .story { min-height: 0; }
+}
+@media (max-width: 40rem) {
+  :root { --edge: 1.25rem; }
+  .intro { padding-top: 2.2rem; padding-bottom: 1.6rem; }
+  .values { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; }
+  .values li { min-width: 0; }
+  .values b { font-size: 26px; }
+  .sky { height: 270px; }
+  .under { padding-bottom: 3.2rem; }
+  .two, .watch { padding-top: 3rem; padding-bottom: 3.2rem; }
+  .views { gap: 0.4rem 1.2rem; font-size: 16px; }
+  thead .number { white-space: normal; }
+  .name { width: 43%; }
+  .long { width: 34%; }
+  .months .place { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <span class="brand">Wind Forecast Challenger</span>
+    <nav><a href="https://github.com/stageor/wind-forecast-challenger">Code on GitHub</a></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap intro">
+    <h1>How much power will Ireland’s wind farms make tomorrow?</h1>
+    <p>Every evening my model answers this question, hour by hour. The answer is saved on GitHub before the day starts, and the robot never changes it later. When the day is over, it gets a public score, next to the forecast of EirGrid, the company that runs the Irish grid.</p>
+  </div>
+
+  <section class="wrap" aria-label="Forecast of one day">
+    <div class="views" role="group" aria-label="Which day">
+      <button type="button" data-view="newest" aria-pressed="false" hidden>Newest forecast</button>
+      <button type="button" data-view="scored" aria-pressed="false" hidden>Last scored day</button>
+      <button type="button" data-view="exam" aria-pressed="false">Exam days</button>
+      <select id="exam-day" aria-label="Exam day" hidden></select>
+    </div>
+    <div class="day-head">
+      <div aria-live="polite">
+        <h2 id="day-title">Loading the newest numbers</h2>
+        <p class="story" id="story"></p>
+      </div>
+      <div>
+        <p class="when" id="when"></p>
+        <ul class="values" id="values"></ul>
+      </div>
+    </div>
+  </section>
+  <svg class="sky" id="sky" role="img" aria-labelledby="day-title"></svg>
+  <div class="wrap under">
+    <p>EirGrid says how much the wind farms could make. The real number is lower, because the grid cannot always take all the wind. “EirGrid corrected” takes out this usual difference, so it is the harder opponent. All hours are in UTC, the same as Irish winter time.</p>
+    <details>
+      <summary>Numbers of this day</summary>
+      <table>
+        <thead><tr id="numbers-head"></tr></thead>
+        <tbody id="numbers"></tbody>
+      </table>
+    </details>
+  </div>
+
+  <section class="score">
+    <div class="wrap two">
+      <div>
+        <h2 id="score-title">The live score</h2>
+        <p id="score-story"></p>
+        <p id="score-rule">I wait for 30 scored days before I say who is better. One lucky week is not proof.</p>
+      </div>
+      <div>
+        <table id="score-table" hidden>
+          <thead><tr><th class="name" scope="col">Forecast</th><td class="long"></td><th class="number" scope="col">Average miss, megawatts</th></tr></thead>
+          <tbody id="score-rows"></tbody>
+        </table>
+        <details id="score-days" hidden>
+          <summary>Every scored day</summary>
+          <table>
+            <thead><tr><th scope="col">Day</th><th class="number" scope="col">My model</th><th class="number" scope="col">EirGrid corrected</th><th class="number" scope="col">EirGrid</th></tr></thead>
+            <tbody id="score-day-rows"></tbody>
+          </table>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap watch">
+    <div>
+      <h2>Is the model still good?</h2>
+      <p id="drift"></p>
+      <p>Each evening a program looks at the last 14 scored days. It rings an alarm when the forecast is too high or too low by more than 120 megawatts on average, or when my miss is 1.4 times as big as the miss of corrected EirGrid. On the exam days it would have rung on 24 of 178 days, most of them in December.</p>
+    </div>
+    <div>
+      <h2>A challenger waits for its chance</h2>
+      <p id="challenger"></p>
+      <p>The challenger is the average of my forecast and the corrected EirGrid forecast. It replaces my model only if it wins two checks one after the other. With one check, a challenger that is no better would win by luck in about 10 of 100 tries. With two, in about 5.</p>
+    </div>
+  </section>
+
+  <section class="line-below">
+    <div class="wrap two">
+      <div>
+        <h2>The exam: ahead, but not proven</h2>
+        <p>Before the first live day, the model had to forecast 178 days it had never seen, from 1 July to 25 December 2026. The rules were on GitHub before the exam ran, and it ran one time.</p>
+        <p>My model missed by 176 megawatts on average, corrected EirGrid by 185. The lead is 9, but with other days it could be anything from -3 to 21. Zero is inside, so this can be luck.</p>
+        <p>In December the model was too low on 20 of 25 days, and EirGrid without correction was the best.</p>
+      </div>
+      <div>
+        <table>
+          <thead><tr><th class="name" scope="col">Forecast</th><td class="long"></td><th class="number" scope="col">Average miss, megawatts</th></tr></thead>
+          <tbody id="exam-rows"></tbody>
+        </table>
+        <table class="months">
+          <thead><tr><th scope="col">Month</th><td class="place"></td><th class="number" scope="col">My model</th><th class="number" scope="col">EirGrid corrected</th></tr></thead>
+          <tbody id="month-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="line-below">
+    <div class="wrap two">
+      <div>
+        <h2>What it cannot do</h2>
+        <p>The model knows the wind, but not the grid. When wind farms must stop because the grid is full, it only knows how often this happened in the past.</p>
+        <p>It sees 10 places in Ireland, not every wind farm. New wind farms are invisible until it learns again.</p>
+        <p>On old days, EirGrid’s page very probably shows forecasts made with newer weather than mine. So only the live score is a fair comparison.</p>
+      </div>
+      <div>
+        <h2>Every evening after 21:00 UTC</h2>
+        <ol class="night">
+          <li>A robot on GitHub wakes up and asks three weather services for tomorrow’s wind at 10 wind farms.</li>
+          <li>600 small decision trees make one forecast, and five small neural networks make another. The average of both is my answer.</li>
+          <li>The robot saves it, with the time, next to EirGrid’s forecast from the same evening.</li>
+          <li>It scores the days that are over, and checks for alarms.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Supported by EirGrid Group Data, used under the <a href="https://www.smartgriddashboard.com/all/open-data-license/">EirGrid Group Open Data Licence</a>. EirGrid has nothing to do with this project.</p>
+    <p>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+  </div>
+</footer>
+
+<script>
+// robot saves new numbers in repository, page takes them from there
+const repository = "https://raw.githubusercontent.com/stageor/wind-forecast-challenger/main/";
+const lines = [
+  { key: "real", name: "Real wind power", color: "#c9d0d4", mark: "land" },
+  { key: "mine", name: "My model", color: "var(--mine)" },
+  { key: "corrected", name: "EirGrid corrected", color: "var(--corrected)" },
+  { key: "eirgrid", name: "EirGrid", color: "var(--eirgrid)", mark: "dash" },
+];
+const sky = document.getElementById("sky");
+const daysOfView = {};
+let examDays = null, day = null, view = null, pointedHour = null;
+
+const byId = id => document.getElementById(id);
+const big = number => Math.round(number).toLocaleString("en-IE");
+const clock = hour => String(hour).padStart(2, "0") + ":00";
+const longDay = date => new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const shortDay = date => new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const isNumber = value => value !== null && !Number.isNaN(value);
+const average = list => list.reduce((all, one) => all + one, 0) / list.length;
+
+async function fetchText(path) {
+  const answer = await fetch(repository + path);
+  if (answer.status === 404) return null;
+  if (!answer.ok) throw new Error(path + " " + answer.status);
+  return answer.text();
+}
+
+function readTable(text) {
+  const [names, ...rows] = text.trim().split(/\r?\n/).map(line => line.split(","));
+  return rows.map(cells => Object.fromEntries(names.map((name, place) => [name, cells[place]])));
+}
+
+const toNumber = text => text === undefined || text === "" ? null : Number(text);
+
+function makeDay(date, rows, names) {
+  const hours = rows.map(row => {
+    const hour = { hour: Number(row.hour_utc.slice(11, 13)) };
+    for (const key in names) hour[key] = toNumber(row[names[key]]);
+    return hour;
+  });
+  return { date, hours, madeAt: rows[0].made_at_utc };
+}
+
+const liveNames = { mine: "my_forecast", corrected: "eirgrid_corrected", eirgrid: "eirgrid" };
+
+async function findNewestForecast() {
+  // after evening run there is file for tomorrow, before it only file for today
+  for (const daysAhead of [1, 0, -1, -2]) {
+    const date = new Date(Date.now() + daysAhead * 86400000).toISOString().slice(0, 10);
+    const text = await fetchText("forecasts/" + date + ".csv");
+    if (text) return makeDay(date, readTable(text), liveNames);
+  }
+  return null;
+}
+
+async function loadExamDays() {
+  if (examDays) return;
+  const names = { real: "real wind", mine: "my model", corrected: "eirgrid corrected", eirgrid: "eirgrid" };
+  const rowsOfDay = {};
+  readTable(await fetchText("data/exam_forecasts.csv")).forEach(row => {
+    const date = row.hour_utc.slice(0, 10);
+    (rowsOfDay[date] = rowsOfDay[date] || []).push(row);
+  });
+  examDays = Object.keys(rowsOfDay).map(date => makeDay(date, rowsOfDay[date], names));
+  byId("exam-day").innerHTML = examDays.map((one, place) => `<option value="${place}">${longDay(one.date)}</option>`).join("");
+  byId("exam-day").value = examDays.length - 1;
+}
+
+const linesOfDay = () => lines.filter(line => day.hours.some(hour => isNumber(hour[line.key] ?? null)));
+
+function missOf(key) {
+  const hours = day.hours.filter(hour => ["real", "mine", "corrected", "eirgrid"].every(name => isNumber(hour[name] ?? null)));
+  return average(hours.map(hour => Math.abs(hour.real - hour[key])));
+}
+
+function tellStory() {
+  const hours = day.hours.filter(hour => isNumber(hour.mine));
+  const most = hours.reduce((best, hour) => hour.mine > best.mine ? hour : best);
+  const least = hours.reduce((best, hour) => hour.mine < best.mine ? hour : best);
+  if (!linesOfDay().some(line => line.key === "real")) {
+    const made = day.madeAt ? ` Saved on ${shortDay(day.madeAt.slice(0, 10))} at ${day.madeAt.slice(11)} UTC.` : "";
+    return `My model expects the most wind power at ${clock(most.hour)}, about ${big(most.mine)} megawatts, and the least at ${clock(least.hour)}, about ${big(least.mine)}.${made}`;
+  }
+  const mine = missOf("mine"), corrected = missOf("corrected"), eirgrid = missOf("eirgrid");
+  const best = Math.min(mine, corrected, eirgrid);
+  const winner = best === mine ? "My model was closest." : best === corrected ? "Corrected EirGrid was closest." : "EirGrid without correction was closest.";
+  return `My model missed by ${big(mine)} megawatts on average, corrected EirGrid by ${big(corrected)}, EirGrid by ${big(eirgrid)}. ${winner}`;
+}
+
+function showValues() {
+  const hour = pointedHour === null ? null : day.hours.find(one => one.hour === pointedHour);
+  byId("when").textContent = hour ? `From ${clock(hour.hour)} to ${clock(hour.hour + 1)}, in megawatts` : "Average of the day, in megawatts";
+  byId("values").innerHTML = linesOfDay().map(line => {
+    const value = hour ? hour[line.key] : average(day.hours.map(one => one[line.key]).filter(isNumber));
+    const color = line.mark === "land" ? "" : ` style="border-color:${line.color}"`;
+    return `<li><span><i class="${line.mark || ""}"${color}></i>${line.name}</span><b>${isNumber(value) ? big(value) : "no number"}</b></li>`;
+  }).join("");
+}
+
+function drawSky() {
+  if (!day) return;
+  const width = sky.clientWidth, height = sky.clientHeight, bottom = height - 30, top = 22;
+  // text starts where rest of page starts
+  const edge = byId("day-title").getBoundingClientRect().left;
+  const shown = linesOfDay();
+  const highest = Math.max(1000, ...day.hours.flatMap(hour => shown.map(line => hour[line.key]).filter(isNumber)));
+  const step = highest > 2500 ? 1000 : 500;
+  const most = highest * 1.04;
+  const across = hour => (hour + 0.5) / 24 * width;
+  const up = value => bottom - value / most * (bottom - top);
+
+  function makeLine(key) {
+    // line goes flat to both edges, and it stops where number is missing
+    let path = "", pen = "M";
+    day.hours.forEach(hour => {
+      if (!isNumber(hour[key])) { pen = "M"; return; }
+      if (hour.hour === 0) { path += `M0,${up(hour[key]).toFixed(1)}`; pen = "L"; }
+      path += `${pen}${across(hour.hour).toFixed(1)},${up(hour[key]).toFixed(1)}`;
+      pen = "L";
+      if (hour.hour === 23) path += `L${width},${up(hour[key]).toFixed(1)}`;
+    });
+    return path;
+  }
+  function makeLand(key) {
+    const hours = day.hours.filter(hour => isNumber(hour[key]));
+    const first = hours[0], last = hours[hours.length - 1];
+    const start = first.hour === 0 ? 0 : across(first.hour), end = last.hour === 23 ? width : across(last.hour);
+    return `M${start},${bottom}L${start},${up(first[key])}` + hours.map(hour => `L${across(hour.hour).toFixed(1)},${up(hour[key]).toFixed(1)}`).join("") + `L${end},${up(last[key])}L${end},${bottom}Z`;
+  }
+
+  const hasReal = shown.some(line => line.key === "real");
+  let picture = `<path d="${makeLand(hasReal ? "real" : "mine")}" fill="${hasReal ? "var(--land)" : "var(--mine-light)"}"/>`;
+  // numbers of height stand on side where fewer lines run through them
+  const wide = 115;
+  const crossed = side => day.hours.filter(hour => side === "left" ? across(hour.hour) < edge + wide : across(hour.hour) > width - edge - wide)
+    .flatMap(hour => shown.filter(line => line.key !== "real" && isNumber(hour[line.key])).map(line => up(hour[line.key])))
+    .filter(y => { for (let value = step; value < most; value += step) if (Math.abs(up(value) - 11 - y) < 11) return true; return false; }).length;
+  const side = crossed("right") < crossed("left") ? "right" : "left";
+  let heights = "";
+  for (let value = step; value < most; value += step) {
+    picture += `<line x1="0" x2="${width}" y1="${up(value)}" y2="${up(value)}" stroke="#14181c" stroke-opacity="0.09"/>`;
+    heights += `<text class="height" x="${side === "left" ? edge : width - edge}" text-anchor="${side === "left" ? "start" : "end"}" y="${up(value) - 6}">${big(value)}${value + step >= most ? " megawatts" : ""}</text>`;
+  }
+  if (pointedHour !== null) picture += `<line x1="${across(pointedHour)}" x2="${across(pointedHour)}" y1="${top - 10}" y2="${bottom}" stroke="#14181c" stroke-opacity="0.45"/>`;
+  if (hasReal) picture += `<path d="${makeLine("real")}" fill="none" stroke="#9ea8af" stroke-width="1.5" stroke-linejoin="round"/>`;
+  if (shown.some(line => line.key === "eirgrid")) picture += `<path d="${makeLine("eirgrid")}" fill="none" stroke="var(--eirgrid)" stroke-width="1.8" stroke-dasharray="5 5" stroke-linejoin="round"/>`;
+  if (shown.some(line => line.key === "corrected")) picture += `<path d="${makeLine("corrected")}" fill="none" stroke="var(--corrected)" stroke-width="2.2" stroke-linejoin="round"/>`;
+  picture += `<path d="${makeLine("mine")}" fill="none" stroke="var(--mine)" stroke-width="3" stroke-linejoin="round"/>`;
+  if (pointedHour !== null) {
+    const hour = day.hours.find(one => one.hour === pointedHour);
+    shown.forEach(line => {
+      if (hour && isNumber(hour[line.key])) picture += `<circle cx="${across(pointedHour)}" cy="${up(hour[line.key])}" r="4.5" fill="${line.key === "real" ? "#7f8a92" : line.color}" stroke="#fff" stroke-width="2"/>`;
+    });
+  }
+  picture += heights + `<line x1="0" x2="${width}" y1="${bottom}" y2="${bottom}" stroke="#14181c"/>`;
+  [6, 12, 18].forEach(hour => {
+    const x = hour / 24 * width;
+    picture += `<line x1="${x}" x2="${x}" y1="${bottom}" y2="${bottom + 6}" stroke="#14181c"/><text x="${x}" y="${bottom + 22}" text-anchor="middle">${clock(hour)}</text>`;
+  });
+  picture += `<text x="${edge}" y="${bottom + 22}">00:00</text><text x="${width - edge}" y="${bottom + 22}" text-anchor="end">24:00</text>`;
+  sky.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  sky.innerHTML = picture;
+}
+
+function showDay() {
+  pointedHour = null;
+  byId("day-title").textContent = longDay(day.date);
+  byId("story").textContent = tellStory();
+  showValues();
+  drawSky();
+  const shown = linesOfDay();
+  byId("numbers-head").innerHTML = `<th scope="col">Hour</th>` + shown.map(line => `<th class="number" scope="col">${line.name}</th>`).join("");
+  byId("numbers").innerHTML = day.hours.map(hour => `<tr><th scope="row">${clock(hour.hour)}</th>` + shown.map(line => `<td class="number">${isNumber(hour[line.key]) ? big(hour[line.key]) : ""}</td>`).join("") + "</tr>").join("");
+}
+
+async function choose(name) {
+  view = name;
+  document.querySelectorAll("[data-view]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === name)));
+  byId("exam-day").hidden = name !== "exam" || !examDays;
+  if (name === "exam") {
+    try { await loadExamDays(); } catch (problem) { showProblem(); return; }
+    if (view !== "exam") return;
+    byId("exam-day").hidden = false;
+    day = examDays[Number(byId("exam-day").value)];
+  } else {
+    day = daysOfView[name];
+  }
+  showDay();
+}
+
+function showProblem() {
+  byId("day-title").textContent = "The numbers did not load";
+  byId("story").textContent = "GitHub did not answer. Please load the page again in a minute.";
+}
+
+function pointAt(event) {
+  if (!day) return;
+  const box = sky.getBoundingClientRect();
+  const hour = Math.min(23, Math.max(0, Math.floor((event.clientX - box.left) / box.width * 24)));
+  if (hour === pointedHour || !day.hours.some(one => one.hour === hour)) return;
+  pointedHour = hour;
+  showValues();
+  drawSky();
+}
+sky.addEventListener("pointermove", pointAt);
+sky.addEventListener("pointerdown", pointAt);
+sky.addEventListener("pointerleave", () => { if (day) { pointedHour = null; showValues(); drawSky(); } });
+window.addEventListener("resize", drawSky);
+document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => choose(button.dataset.view)));
+byId("exam-day").addEventListener("change", () => choose("exam"));
+
+function makeRows(rows) {
+  const longest = Math.max(...rows.map(row => row.miss));
+  return rows.map(row => `<tr class="${row.kind === "mine" ? "me" : ""}"><th class="name" scope="row">${row.name}</th><td class="long"><span class="bar ${row.kind || ""}" style="width:${(row.miss / longest * 100).toFixed(1)}%"></span></td><td class="number">${big(row.miss)}</td></tr>`).join("");
+}
+
+function showScores(scores, challengerScores) {
+  if (scores.length === 0) {
+    byId("score-story").textContent = "No live day is scored yet. A forecast gets its score one evening after its day is over.";
+    return;
+  }
+  const mean = name => average(scores.map(score => Number(score[name])));
+  const won = scores.filter(score => Number(score.my_forecast_miss) < Number(score.eirgrid_corrected_miss)).length;
+  const days = scores.length === 1 ? "1 day" : scores.length + " days";
+  byId("score-title").textContent = `The live score after ${days}`;
+  byId("score-story").textContent = `My model was closer than corrected EirGrid on ${won} of ${days}. All forecasts are scored on the same hours.`;
+  const rows = [
+    { name: "My model", miss: mean("my_forecast_miss"), kind: "mine" },
+    { name: "EirGrid corrected", miss: mean("eirgrid_corrected_miss"), kind: "corrected" },
+    { name: "EirGrid", miss: mean("eirgrid_miss") },
+    { name: "Tomorrow is like today", miss: mean("like_today_miss") },
+  ];
+  if (challengerScores.length === scores.length) rows.push({ name: "Challenger", miss: average(challengerScores.map(score => Number(score.challenger_miss))) });
+  byId("score-rows").innerHTML = makeRows(rows.sort((one, other) => one.miss - other.miss));
+  byId("score-table").hidden = false;
+  byId("score-day-rows").innerHTML = [...scores].reverse().map(score => `<tr><th scope="row">${shortDay(score.day)}</th><td class="number">${big(score.my_forecast_miss)}</td><td class="number">${big(score.eirgrid_corrected_miss)}</td><td class="number">${big(score.eirgrid_miss)}</td></tr>`).join("");
+  byId("score-days").hidden = false;
+}
+
+function showHealth(health) {
+  const drift = byId("drift"), challenger = byId("challenger");
+  const days = health.scored_days;
+  if (health.alarms.length > 0) {
+    drift.className = "alarm";
+    drift.textContent = "Alarm: " + health.alarms.join(". ") + ".";
+  } else if (health.too_high === undefined) {
+    drift.textContent = `Too early to say. The check needs 14 scored days, and it has ${days}.`;
+  } else {
+    drift.textContent = `No alarm. In the last 14 days the forecast was too ${health.too_high >= 0 ? "high" : "low"} by ${big(Math.abs(health.too_high))} megawatts on average.`;
+  }
+
+  const looks = health.looks_at_challenger;
+  if (health.challenger_won) challenger.textContent = "The challenger won two checks one after the other. It is time to change the model.";
+  else if (looks.length === 0) challenger.textContent = `The first check comes after 30 scored days. There are ${days} now.`;
+  else {
+    const last = looks[looks.length - 1];
+    challenger.textContent = `Last check, after ${last.days} days: the lead of the challenger is ${last.lead}, and with other days it could be ${big(last.lowest)} to ${big(last.highest)}. ${last.challenger_won ? "It won this check. It needs one more." : "That is not proven, so my model stays."}`;
+  }
+
+  if (health.my_lead) {
+    const lead = health.my_lead;
+    const verdict = lead.lowest > 0 ? "My model is really better." : lead.highest < 0 ? "Corrected EirGrid is really better." : "Zero is inside, so nobody has won yet.";
+    byId("score-rule").textContent = `The lead of my model over corrected EirGrid is ${lead.lead} megawatts. With other days it could be ${big(lead.lowest)} to ${big(lead.highest)}. ${verdict}`;
+  }
+}
+
+byId("exam-rows").innerHTML = makeRows([
+  { name: "My model", miss: 176, kind: "mine" },
+  { name: "EirGrid corrected", miss: 185, kind: "corrected" },
+  { name: "EirGrid", miss: 221 },
+  { name: "List of wind speeds, no machine learning", miss: 247 },
+  { name: "Always the average", miss: 751 },
+  { name: "Tomorrow is like today", miss: 778 },
+]);
+const months = [["July", 117, 171], ["August", 148, 132], ["September", 168, 189], ["October", 212, 191], ["November", 166, 183], ["December, 25 days", 265, 257]];
+byId("month-rows").innerHTML = months.map(([name, mine, corrected]) =>
+  `<tr><th scope="row">${name}</th><td class="place"><span class="track" aria-hidden="true"><i style="left:${corrected / 3}%;background:var(--corrected)"></i><i style="left:${mine / 3}%;background:var(--mine)"></i></span></td><td class="number ${mine < corrected ? "closer" : ""}">${mine}</td><td class="number ${corrected < mine ? "closer" : ""}">${corrected}</td></tr>`).join("");
+
+async function start() {
+  const noHealth = { scored_days: 0, alarms: [], looks_at_challenger: [] };
+  try {
+    const [newest, scoresText, healthText, challengerText] = await Promise.all([
+      findNewestForecast(), fetchText("scores.csv"), fetchText("health.json"), fetchText("challenger_scores.csv"),
+    ]);
+    const scores = scoresText ? readTable(scoresText) : [];
+    showScores(scores, challengerText ? readTable(challengerText) : []);
+    showHealth(healthText ? JSON.parse(healthText) : noHealth);
+    if (scores.length > 0) {
+      const date = scores[scores.length - 1].day;
+      const text = await fetchText("results/" + date + ".csv");
+      if (text) daysOfView.scored = makeDay(date, readTable(text), { real: "real_wind", ...liveNames });
+    }
+    if (newest) daysOfView.newest = newest;
+    for (const name in daysOfView) document.querySelector(`[data-view="${name}"]`).hidden = false;
+    await choose(newest ? "newest" : daysOfView.scored ? "scored" : "exam");
+    if (!newest && !daysOfView.scored && examDays) {
+      byId("story").textContent = "The first live forecast comes this evening. Until then, this is the last day of the exam. " + byId("story").textContent;
+    }
+  } catch (problem) {
+    console.error(problem);
+    showProblem();
+  }
+}
+start();
+</script>
+</body>
+</html>

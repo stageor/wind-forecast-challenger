@@ -2,7 +2,7 @@
 
 days_i_look_at = 14
 
-# on practice days worst values were 106 and 1.27, look in try_checks.py. limits are a bit higher
+# on practice days worst values were 108 and 1.27, look in try_checks.py. limits are a bit higher
 most_too_high_or_low = 120
 most_times_eirgrid = 1.4
 
