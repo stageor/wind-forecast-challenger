@@ -106,10 +106,12 @@ footer { border-top: 1px solid var(--rule); color: var(--soft); font-size: 15px;
 footer .wrap { padding-top: 1.6rem; padding-bottom: 2.4rem; }
 footer p { margin: 0 0 0.5rem; max-width: 60rem; }
 
+@media (max-width: 80rem) {
+  .day-head { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+  .story { max-width: 46rem; min-height: 0; }
+}
 @media (max-width: 62rem) {
-  .two, .watch, .day-head { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
-  .day-head { gap: 0.8rem; }
-  .story { min-height: 0; }
+  .two, .watch { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
 }
 @media (max-width: 40rem) {
   :root { --edge: 1.25rem; }
