@@ -1,8 +1,13 @@
+from datetime import date
+
 import pandas
 import pytest
 
+from challenger import get_miss_of_both, has_challenger_won, make_looks
+from check import find_days_without_score
 from clean_wind import add_world_time, make_hours, remove_stuck_values
 from columns import get_same_day
+from drift import find_drift
 from make_table import keep_only_what_i_could_know, model_names
 from score import get_like_today, make_result, make_score
 
@@ -94,3 +99,53 @@ def test_score_counts_only_hours_where_everything_is_there():
     assert score["eirgrid_corrected_miss"] == 50
     assert score["like_today_miss"] == 0
     assert score["my_forecast_too_high"] == 100
+
+
+def make_scores(number_of_days, my_miss, too_high):
+    return pandas.DataFrame(
+        {
+            "my_forecast_miss": [my_miss] * number_of_days,
+            "eirgrid_corrected_miss": [200.0] * number_of_days,
+            "my_forecast_too_high": [too_high] * number_of_days,
+        }
+    )
+
+
+def test_drift_rings_when_forecast_is_too_low():
+    alarms = find_drift(make_scores(14, 200.0, -150.0))
+    assert len(alarms) == 1
+    assert "too low" in alarms[0]
+
+
+def test_drift_rings_when_i_am_much_worse_than_eirgrid():
+    alarms = find_drift(make_scores(14, 300.0, 0.0))
+    assert len(alarms) == 1
+    assert "1.5 times" in alarms[0]
+
+
+def test_drift_is_quiet_on_normal_days_and_when_it_is_too_early():
+    assert find_drift(make_scores(14, 200.0, 50.0)) == []
+    assert find_drift(make_scores(13, 900.0, -900.0)) == []
+
+
+def test_challenger_is_average_of_both():
+    result = pandas.DataFrame(
+        {"real_wind": [1000.0, 1000.0], "my_forecast": [1100.0, 1100.0], "eirgrid_corrected": [980.0, None]}
+    )
+    miss = get_miss_of_both("2026-01-10", result)
+    assert miss["champion_miss"] == 100
+    assert miss["challenger_miss"] == 40
+
+
+def test_challenger_needs_two_wins_one_after_other():
+    days = pandas.DataFrame({"champion_miss": [200.0] * 60, "challenger_miss": [150.0] * 60})
+    assert not has_challenger_won(make_looks(days.iloc[:59]))
+    assert has_challenger_won(make_looks(days))
+    looks = [{"challenger_won": True}, {"challenger_won": False}, {"challenger_won": True}]
+    assert not has_challenger_won(looks)
+
+
+def test_late_score_is_found():
+    days_with_forecast = ["2026-01-01", "2026-01-10", "2026-01-11", "2026-01-18"]
+    late_days = find_days_without_score(days_with_forecast, {"2026-01-11"}, date(2026, 1, 20))
+    assert late_days == ["2026-01-10"]

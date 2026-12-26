@@ -160,3 +160,22 @@
 - better repair: model file keeps only simple numbers and names, no pandas tables. now it opens everywhere with same scikit-learn and torch
 - i tested it with new empty python, which has only packages from requirements.txt. old file gives same error there, new file works, and forecast is exactly same
 - lesson: "works on my computer" is no test. test must run on clean computer
+
+## 21. alarm when model becomes worse
+
+- model learned from old days. when world changes, it does not know it. so every evening program looks at last 14 scored days
+- two questions: is forecast always too high or too low? is my miss much bigger than miss of corrected eirgrid?
+- limits come from practice days: worst 14 days there were 106 megawatt too low, and 1.27 times miss of eirgrid. so i took 120 and 1.4. on practice days alarm never rings
+- then i looked at exam days: alarm rings on 24 of 178 days. few days in october and november, and nearly every day from 6 december
+- second question did not ring in december, because corrected eirgrid was wrong in same way. with only this question i would miss it. so two different questions are better than one
+- there is third alarm: day has forecast but no score after 4 days. program that stops quietly is worst kind of problem
+
+## 22. challenger, and why one win is not enough
+
+- champion is my model. challenger is average of my model and corrected eirgrid. simple idea, nothing to learn
+- on old days challenger misses by 182 and 162, champion by 198 and 176. but eirgrid had newer weather on old days, so this is not fair proof. only live days are fair, there both are made at same evening
+- first i tried other challenger: take away average mistake of last weeks. on practice days it did not help, so i threw it away
+- who looks at score every day finds one lucky day and shouts "won". so i look only after 30, 60, 90 days
+- i played this rule 300 times with challenger that is only as good as champion. with one win it became champion in 11 of 100 plays. with two wins one after other only in 4 of 100
+- when challenger is really better, it still wins in 95 of 100 plays, but it needs about three months. slow and honest
+- rule went on github before first live day
