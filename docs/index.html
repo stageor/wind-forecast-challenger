@@ -243,7 +243,7 @@ footer p { margin: 0 0 0.5rem; max-width: 60rem; }
         <p>On old days, EirGrid’s page very probably shows forecasts made with newer weather than mine. So only the live score is a fair comparison.</p>
       </div>
       <div>
-        <h2>Every evening after 21:00 UTC</h2>
+        <h2>Every evening after 20:30 UTC</h2>
         <ol class="night">
           <li>A robot on GitHub wakes up and asks three weather services for tomorrow’s wind at 10 wind farms.</li>
           <li>600 small decision trees make one forecast, and five small neural networks make another. The average of both is my answer.</li>
@@ -559,7 +559,7 @@ async function start() {
     for (const name in daysOfView) document.querySelector(`[data-view="${name}"]`).hidden = false;
     await choose(newest ? "newest" : daysOfView.scored ? "scored" : "exam");
     if (!newest && !daysOfView.scored && examDays) {
-      byId("story").textContent = "The first live forecast comes this evening. Until then, this is the last day of the exam. " + byId("story").textContent;
+      byId("story").textContent = "No live forecast is saved yet. The robot saves forecasts between 20:30 and midnight UTC. Until the first one is here, this is the last day of the exam. " + byId("story").textContent;
     }
   } catch (problem) {
     console.error(problem);

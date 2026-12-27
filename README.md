@@ -26,7 +26,7 @@ Two things make this comparison difficult:
 
 ## What happens every evening
 
-A robot on GitHub Actions starts after 21:00 UTC and runs `daily.py`:
+A robot on GitHub Actions runs `daily.py` between 20:30 and midnight UTC. GitHub can start it hours late, so it has seven starts each evening, and the first one after 20:30 saves the forecast:
 
 1. `forecast.py` asks three weather services for tomorrow's wind and saves the forecast in `forecasts/`. A saved forecast is never changed. If an evening is missed, that day has no forecast.
 2. `score.py` compares finished days with the real wind power. Every forecast is scored on the same hours. `scores.csv` has all days.

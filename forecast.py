@@ -1,7 +1,7 @@
 import csv
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time as clock_time, timedelta, timezone
 from pathlib import Path
 
 import joblib
@@ -17,8 +17,12 @@ model_file = Path("model/my_model.joblib")
 forecast_folder = Path("forecasts")
 model_names = {"ecmwf": "ecmwf_ifs025", "icon": "icon_seamless", "gfs": "gfs_seamless"}
 
-# weather run of 12:00 is finished at about 20:30, before this hour forecast is only shown and not saved
-first_hour_to_save = 20
+# weather run of 12:00 is finished at about 20:20, before this time forecast is only shown and not saved
+first_time_to_save = clock_time(20, 30)
+
+
+def is_time_to_save(now):
+    return now.time() >= first_time_to_save
 
 
 def ask_weather(place, day):
@@ -103,9 +107,9 @@ if __name__ == "__main__":
     show(result, tomorrow)
 
     print()
-    if now.hour >= first_hour_to_save:
+    if is_time_to_save(now):
         forecast_folder.mkdir(exist_ok=True)
         result.to_csv(forecast_file, date_format="%Y-%m-%d %H:%M")
         print("saved in", forecast_file)
     else:
-        print("only shown, not saved. real forecast is saved after 20:00 utc, with newer weather")
+        print("only shown, not saved. real forecast is saved after 20:30 utc, with newer weather")

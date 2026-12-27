@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 import pandas
 import pytest
@@ -8,6 +8,7 @@ from check import find_days_without_score
 from clean_wind import add_world_time, make_hours, remove_stuck_values
 from columns import get_same_day
 from drift import find_drift
+from forecast import is_time_to_save
 from make_table import keep_only_what_i_could_know, model_names
 from score import get_like_today, make_result, make_score
 
@@ -149,3 +150,10 @@ def test_late_score_is_found():
     days_with_forecast = ["2026-01-01", "2026-01-10", "2026-01-11", "2026-01-18"]
     late_days = find_days_without_score(days_with_forecast, {"2026-01-11"}, date(2026, 1, 20))
     assert late_days == ["2026-01-10"]
+
+
+def test_forecast_is_saved_only_between_new_weather_and_midnight():
+    assert not is_time_to_save(datetime(2026, 12, 27, 0, 38))
+    assert not is_time_to_save(datetime(2026, 12, 27, 20, 29))
+    assert is_time_to_save(datetime(2026, 12, 27, 20, 30))
+    assert is_time_to_save(datetime(2026, 12, 27, 23, 59))

@@ -3,9 +3,9 @@ name: daily forecast
 
 on:
   schedule:
-    # utc time. second one is only for evening when first one fails
-    - cron: "7 21 * * *"
-    - cron: "37 22 * * *"
+    # utc time. github often starts robot 3 hours late, so it gets seven starts
+    # start before 20:30 saves nothing, first start after it saves, later ones see file and stop
+    - cron: "37 17-23 * * *"
   workflow_dispatch:
 
 permissions:

@@ -187,3 +187,13 @@
 - before first forecast there is no file. so page shows last exam day and says that first forecast comes in evening. empty page looks broken
 - i tried page in five situations: no forecast yet, one forecast, 5 scored days, 40 scored days with alarm, and github does not answer
 - on 25 december, day that page shows first, my model lost against corrected eirgrid (366 and 219). i left it like this. page that shows only good days is advertisement
+
+## 24. robot was green, but nothing was saved
+
+- first evening robot had two starts, 21:07 and 22:37 utc. github started them at 00:37 and 01:52, more than 3 hours late. github does not promise exact time
+- after midnight "tomorrow" is already other day, and weather for it is not finished. so program only showed forecast and did not save it. this rule was right, i did not change it
+- but robot was green, because nothing broke. green only means that program did not crash
+- page said "first forecast comes this evening", and next day it was wrong
+- repair: seven starts from 17:37 to 23:37. if github is late, early ones arrive in evening. if github is on time, start at 20:37 saves
+- with many starts one could come at 20:05, when european weather is not finished. so forecast is saved from 20:30 now, not from 20:00
+- page now says only what is always true
