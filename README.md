@@ -1,8 +1,37 @@
 # Wind Forecast Challenger
 
+[![daily forecast](https://github.com/stageor/wind-forecast-challenger/actions/workflows/daily.yml/badge.svg)](https://github.com/stageor/wind-forecast-challenger/actions/workflows/daily.yml)
+
 Every evening, this project says how much electricity Ireland's wind farms will make tomorrow, hour by hour. The forecast is saved here before the day starts. One day later it gets a public score, next to the forecast of EirGrid, the company that runs the Irish grid.
 
-**See it live: https://stageor.github.io/wind-forecast-challenger/**
+**[See it live](https://stageor.github.io/wind-forecast-challenger/)** | **[Result](#result-of-the-final-exam)** | **[What broke and how I fixed it](notes.md)**
+
+<a href="https://stageor.github.io/wind-forecast-challenger/"><img src="docs/picture.png" width="760" alt="Wind power on 22 October 2026. My model missed by 185 megawatts on average, corrected EirGrid by 186 and EirGrid by 143"></a>
+
+*One day of the exam, 22 October 2026. Grey is the real wind power, blue is my forecast. On this day EirGrid was closer than me.*
+
+## In short
+
+| Average miss on 178 days that no model had seen | Megawatts |
+|---|---|
+| Tomorrow is like today | 778 |
+| EirGrid, as published | 221 |
+| EirGrid, corrected | 185 |
+| **This model** | **176** |
+
+**Is it better than EirGrid? Not proven.** The lead over corrected EirGrid is 9 megawatts, and that can still be luck. The live days will show it.
+
+### Built with
+
+| Tool | What it does here |
+|---|---|
+| Python | the whole program |
+| scikit-learn | 600 small decision trees |
+| PyTorch | five small neural networks |
+| pandas | cleans the wind and weather data |
+| MLflow | keeps the list of all tries |
+| GitHub Actions | makes, saves and scores the forecast every evening |
+| pytest | 16 tests |
 
 ## Result of the final exam
 
@@ -26,7 +55,17 @@ Two things make this comparison difficult:
 
 ## What happens every evening
 
-A robot on GitHub Actions runs `daily.py` between 20:30 and midnight UTC. GitHub can start it hours late, so it has seven starts each evening, and the first one after 20:30 saves the forecast:
+```mermaid
+flowchart LR
+    A[Three weather services] --> B[forecast.py]
+    B --> C[Forecast for tomorrow, saved on GitHub]
+    C -->|one day later| D[score.py]
+    E[Real wind power from EirGrid] --> D
+    D --> F[check.py rings an alarm if the model gets worse]
+    F --> G[Live page]
+```
+
+A robot on GitHub Actions runs `daily.py`. A forecast is saved only between 20:30 and midnight UTC, when the newest weather is ready. GitHub can start the robot hours late, so it gets seven starts each evening, and the first one after 20:30 saves the forecast. The program does three things:
 
 1. `forecast.py` asks three weather services for tomorrow's wind and saves the forecast in `forecasts/`. A saved forecast is never changed. If an evening is missed, that day has no forecast.
 2. `score.py` compares finished days with the real wind power. Every forecast is scored on the same hours. `scores.csv` has all days.
