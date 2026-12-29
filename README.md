@@ -71,6 +71,16 @@ Two things make this comparison difficult:
 
 ## What happens every evening
 
+Follow one forecast.
+
+- **In the evening** the newest weather is ready. The program asks three weather services what wind they expect tomorrow at ten wind farms, from Kerry to Donegal.
+- **The model turns wind into power.** This is not a straight line. With very little wind there is almost no power, then it climbs fast, and in strong wind it stays nearly the same. The model also knows the hour and the weekday.
+- **The forecast is saved on GitHub**, with the time when it was made. In the same minute, the program saves what EirGrid says for the same day. So both are made on the same evening, and the comparison is fair.
+- **The day happens.** Nobody can do anything now.
+- **One evening later** the program gets the real wind power and writes down how far each forecast was away.
+
+The first live day was 28 December 2026. The model missed by 231 megawatts, corrected EirGrid by 192 and EirGrid as published by 452. One day says nothing about who is better, but it is in `scores.csv` like every other day.
+
 ```mermaid
 flowchart LR
     A[Three weather services] --> B[forecast.py]
@@ -93,6 +103,12 @@ Two rules were on GitHub before the first live day:
 - **Challenger:** the average of the model and corrected EirGrid is tested on the same live days. It replaces the model only if it wins two checks one after the other, and there is one check every 30 days. With one win, a challenger that is no better would get in by luck in about 10 of 100 tries. With two wins, in about 5.
 
 The robot only reports. Changing the model stays a decision for a person.
+
+## Where this could be used
+
+- **People who run a grid** need to know how much other power must be ready tomorrow.
+- **Companies that sell wind power** promise it one day before. A wrong promise costs them money.
+- **Any forecast that a company uses every day**, for example how many customers will come or how many parcels will arrive. The way of working is the same: save it before, score it after, compare it with something simple, and ring an alarm when it gets worse.
 
 ## The model
 
@@ -136,6 +152,12 @@ EirGrid's old forecasts on its page were very probably updated four times a day,
 - **One lucky week is not proof.** For the first 30 live days, the page says that it is too early to know who is better.
 
 The full story is in [notes.md](notes.md).
+
+## What I would build next
+
+- A start that does not depend on GitHub's timer. On the evening of 28 December 2026 the robot started too late, so 29 December has no forecast.
+- A better look at December, when the model was too low. The reason may be that the grid stopped less wind, but this is not proven.
+- After 30 live days, the first real answer to the question who is better.
 
 ## Run it
 
