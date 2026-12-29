@@ -33,6 +33,16 @@ Every evening, this project says how much electricity Ireland's wind farms will 
 | GitHub Actions | makes, saves and scores the forecast every evening |
 | pytest | 16 tests |
 
+## The problem in plain words
+
+Electricity must be made at the same moment when it is used. When a lot of wind is coming, other power stations can make less. When the wind stops, they must be ready. So the people who run the grid need to know today how much wind power comes tomorrow.
+
+Wind is not easy to guess. "Tomorrow is like today" misses by 778 megawatts on average, which is even worse than always saying the same average number. The wind does not remember yesterday.
+
+This project makes its own forecast and puts it next to the one from EirGrid, in public. The important part is the order: first the forecast is saved, then the day happens, then the score is made. Nobody can change a forecast after seeing the answer, and a bad day stays on the page like a good one.
+
+**A "miss"** is the distance between the forecast and the real wind power. If the forecast says 1,000 megawatts and the real number is 1,150, the miss is 150. A smaller number is better.
+
 ## Result of the final exam
 
 178 days, from 1 July to 25 December 2026. No model saw them before. The rules were pushed before the exam ran, and it ran one time. `exam_result.txt` has the full output.
@@ -52,6 +62,12 @@ Two things make this comparison difficult:
 
 - EirGrid forecasts what the wind farms could make. The real number is lower, because the grid cannot always take all the wind. "Corrected" means that this usual difference is taken out.
 - On old days, EirGrid's page shows the newest version of its forecast. It knows newer weather than a forecast from the evening before.
+
+### What these numbers mean
+
+- **Weather forecasts do most of the work.** A plain list of wind speeds, without any machine learning, already brings the miss from 778 down to 247. The model brings it from 247 to 176.
+- **Beating the published number is not the same as beating EirGrid.** They answer a slightly different question, what the wind farms *could* make. That is why "EirGrid, corrected" is the fair line to compare with.
+- **The model is not equally good all year.** In December it was often too low. The alarm below exists for exactly this.
 
 ## What happens every evening
 
@@ -87,6 +103,18 @@ The forecast is the average of two parts:
 
 Each part alone was weaker than both together, because they make different mistakes. The input is the wind at 10 wind farms from three weather services, the hour, the weekday and the day of the year.
 
+### How the days were split
+
+The days are cut in order of time, so the model never learns from a day that comes after the exam day.
+
+| Part | Days | Used for |
+|---|---|---|
+| Learning | 8 March 2024 to 31 December 2025 | teaching the models |
+| Practice | 1 January to 30 June 2026 | trying ideas, as often as I wanted |
+| Exam | 1 July to 25 December 2026 | one time, at the end |
+
+This was pushed to GitHub before the first model existed.
+
 ## The data
 
 | What | From | How much |
@@ -98,6 +126,16 @@ Each part alone was weaker than both together, because they make different mista
 The model never sees the real weather of a day. It only gets what the weather services had said by 21:00 UTC on the evening before. Real weather would make the test look good, but nobody has it when the forecast is made.
 
 EirGrid's old forecasts on its page were very probably updated four times a day, so they know more than a forecast from the evening before. Only the days that this project saves itself are a fair comparison.
+
+## What I learned
+
+- **The best idea was partly cheating.** I gave the model the wind of the hours around each hour, and the miss fell from 212 to 205. But for 23:00, one of these hours belongs to the next day, and its weather was made after my forecast. Without this small look into the future, it was 210. When one idea helps very much, I now look for a leak first.
+- **Two different models are better than one good model.** On the practice days the trees missed by about 204 and the team of networks by about 206. Their average missed by about 198.
+- **Count data that comes from others.** I asked for January and got 30 days, without any error or warning. Now the program counts the days in every answer.
+- **"It works on my computer" is no test.** The first run on GitHub failed after one minute, because the saved model needed a package that only my computer had.
+- **One lucky week is not proof.** For the first 30 live days, the page says that it is too early to know who is better.
+
+The full story is in [notes.md](notes.md).
 
 ## Run it
 
