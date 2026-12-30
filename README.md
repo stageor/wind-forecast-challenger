@@ -10,22 +10,11 @@ Every evening, this project says how much electricity Ireland's wind farms will 
 
 *One day of the exam, 22 October 2026. Grey is the real wind power, blue is my forecast. On this day EirGrid was closer than me.*
 
-## Contents
-
-- [In short](#in-short)
-- [The problem in plain words](#the-problem-in-plain-words)
-- [Result of the final exam](#result-of-the-final-exam)
-- [What happens every evening](#what-happens-every-evening)
-- [Where this could be used](#where-this-could-be-used)
-- [The model](#the-model)
-- [The data](#the-data)
-- [Files that the robot writes](#files-that-the-robot-writes)
-- [What the tests check](#what-the-tests-check)
-- [What I learned](#what-i-learned)
-- [What I would build next](#what-i-would-build-next)
-- [Run it](#run-it)
-- [Words used here](#words-used-here)
-- [Credits](#credits)
+| | |
+|---|---|
+| **The project** | [In short](#in-short) · [The problem in plain words](#the-problem-in-plain-words) · [What happens every evening](#what-happens-every-evening) · [Result of the final exam](#result-of-the-final-exam) |
+| **Thinking behind it** | [The model](#the-model) · [The data](#the-data) · [What I learned](#what-i-learned) · [Limits](#limits) · [What comes next](#what-comes-next) · [Where this could be used](#where-this-could-be-used) |
+| **Try it and look inside** | [Run it](#run-it) · [Files that the robot writes](#files-that-the-robot-writes) · [What the tests check](#what-the-tests-check) · [Credits](#credits) |
 
 ## In short
 
@@ -59,6 +48,41 @@ Wind is not easy to guess. "Tomorrow is like today" misses by 778 megawatts on a
 This project makes its own forecast and puts it next to the one from EirGrid, in public. The important part is the order: first the forecast is saved, then the day happens, then the score is made. Nobody can change a forecast after seeing the answer, and a bad day stays on the page like a good one.
 
 **A "miss"** is the distance between the forecast and the real wind power. If the forecast says 1,000 megawatts and the real number is 1,150, the miss is 150. A smaller number is better.
+
+## What happens every evening
+
+Follow one forecast.
+
+- **In the evening** the newest weather is ready. The program asks three weather services what wind they expect tomorrow at ten wind farms, from Kerry to Donegal.
+- **The model turns wind into power.** This is not a straight line. With very little wind there is almost no power, then it climbs fast, and in strong wind it stays nearly the same. The model also knows the hour and the weekday.
+- **The forecast is saved on GitHub**, with the time when it was made. In the same minute, the program saves what EirGrid says for the same day. So both are made on the same evening, and the comparison is fair.
+- **The day happens.** Nobody can do anything now.
+- **One evening later** the program gets the real wind power and writes down how far each forecast was away.
+
+The first live day was 28 December 2026. The model missed by 231 megawatts, corrected EirGrid by 192 and EirGrid as published by 452. One day says nothing about who is better, but it is in `scores.csv` like every other day.
+
+```mermaid
+flowchart LR
+    A[Three weather services] --> B[forecast.py]
+    B --> C[Forecast for tomorrow, saved on GitHub]
+    C -->|one day later| D[score.py]
+    E[Real wind power from EirGrid] --> D
+    D --> F[check.py rings an alarm if the model gets worse]
+    F --> G[Live page]
+```
+
+A robot on GitHub Actions runs `daily.py`. A forecast is saved only between 20:30 and midnight UTC, when the newest weather is ready. GitHub can start the robot hours late, so it gets seven starts each evening, and the first one after 20:30 saves the forecast. The program does three things:
+
+1. `forecast.py` asks three weather services for tomorrow's wind and saves the forecast in `forecasts/`. A saved forecast is never changed. If an evening is missed, that day has no forecast.
+2. `score.py` compares finished days with the real wind power. Every forecast is scored on the same hours. `scores.csv` has all days.
+3. `check.py` looks for trouble and writes `health.json`, which the live page shows.
+
+Two rules were on GitHub before the first live day:
+
+- **Alarm:** it rings when the average of the last 14 days is more than 120 megawatts too high or too low, or when the model's miss is 1.4 times as big as the miss of corrected EirGrid. On the practice days it never rang. On the 178 exam days it would have rung on 24, most of them in December, when the model really was too low.
+- **Challenger:** the average of the model and corrected EirGrid is tested on the same live days. It replaces the model only if it wins two checks one after the other, and there is one check every 30 days. With one win, a challenger that is no better would get in by luck in about 10 of 100 tries. With two wins, in about 5.
+
+The robot only reports. Changing the model stays a decision for a person.
 
 ## Result of the final exam
 
@@ -97,7 +121,8 @@ The model wins three months and loses three. Looking at single days, it was clos
 
 The time of the day matters too. Before 18:00 the model misses by 166 and corrected EirGrid by 184. From 18:00 it is 207 against 187. For these late hours the exam had to use older weather, see [What the model may know](#what-the-model-may-know).
 
-### How I know that it is not proven
+<details>
+<summary><b>How I know that it is not proven</b></summary>
 
 178 days are only one sample. With other days, the result would be a little different. The program plays this through:
 
@@ -108,52 +133,13 @@ The time of the day matters too. Before 18:00 the model misses by 166 and correc
 
 If zero were outside this range, I would say "better". This rule was on GitHub before the exam ran.
 
+</details>
+
 ### What these numbers mean
 
 - **Weather forecasts do most of the work.** A plain list of wind speeds, without any machine learning, already brings the miss from 778 down to 247. The model brings it from 247 to 176.
 - **Beating the published number is not the same as beating EirGrid.** They answer a slightly different question, what the wind farms *could* make. That is why "EirGrid, corrected" is the fair line to compare with.
-- **The model is not equally good all year.** In December it was often too low. The alarm below exists for exactly this.
-
-## What happens every evening
-
-Follow one forecast.
-
-- **In the evening** the newest weather is ready. The program asks three weather services what wind they expect tomorrow at ten wind farms, from Kerry to Donegal.
-- **The model turns wind into power.** This is not a straight line. With very little wind there is almost no power, then it climbs fast, and in strong wind it stays nearly the same. The model also knows the hour and the weekday.
-- **The forecast is saved on GitHub**, with the time when it was made. In the same minute, the program saves what EirGrid says for the same day. So both are made on the same evening, and the comparison is fair.
-- **The day happens.** Nobody can do anything now.
-- **One evening later** the program gets the real wind power and writes down how far each forecast was away.
-
-The first live day was 28 December 2026. The model missed by 231 megawatts, corrected EirGrid by 192 and EirGrid as published by 452. One day says nothing about who is better, but it is in `scores.csv` like every other day.
-
-```mermaid
-flowchart LR
-    A[Three weather services] --> B[forecast.py]
-    B --> C[Forecast for tomorrow, saved on GitHub]
-    C -->|one day later| D[score.py]
-    E[Real wind power from EirGrid] --> D
-    D --> F[check.py rings an alarm if the model gets worse]
-    F --> G[Live page]
-```
-
-A robot on GitHub Actions runs `daily.py`. A forecast is saved only between 20:30 and midnight UTC, when the newest weather is ready. GitHub can start the robot hours late, so it gets seven starts each evening, and the first one after 20:30 saves the forecast. The program does three things:
-
-1. `forecast.py` asks three weather services for tomorrow's wind and saves the forecast in `forecasts/`. A saved forecast is never changed. If an evening is missed, that day has no forecast.
-2. `score.py` compares finished days with the real wind power. Every forecast is scored on the same hours. `scores.csv` has all days.
-3. `check.py` looks for trouble and writes `health.json`, which the live page shows.
-
-Two rules were on GitHub before the first live day:
-
-- **Alarm:** it rings when the average of the last 14 days is more than 120 megawatts too high or too low, or when the model's miss is 1.4 times as big as the miss of corrected EirGrid. On the practice days it never rang. On the 178 exam days it would have rung on 24, most of them in December, when the model really was too low.
-- **Challenger:** the average of the model and corrected EirGrid is tested on the same live days. It replaces the model only if it wins two checks one after the other, and there is one check every 30 days. With one win, a challenger that is no better would get in by luck in about 10 of 100 tries. With two wins, in about 5.
-
-The robot only reports. Changing the model stays a decision for a person.
-
-## Where this could be used
-
-- **People who run a grid** need to know how much other power must be ready tomorrow.
-- **Companies that sell wind power** promise it one day before. A wrong promise costs them money.
-- **Any forecast that a company uses every day**, for example how many customers will come or how many parcels will arrive. The way of working is the same: save it before, score it after, compare it with something simple, and ring an alarm when it gets worse.
+- **The model is not equally good all year.** In December it was often too low. The alarm in [What happens every evening](#what-happens-every-evening) exists for exactly this.
 
 ## The model
 
@@ -197,7 +183,8 @@ These are the practice days, January to June 2026. A lower number is better.
 | Trees with more careful learning | 204 |
 | **Trees and networks together** | **about 198** |
 
-### How the two parts are set up
+<details>
+<summary><b>How the two parts are set up</b></summary>
 
 | Trees | | Networks | |
 |---|---|---|---|
@@ -208,6 +195,8 @@ These are the practice days, January to June 2026. A lower number is better.
 | Goal | smallest average miss | Goal | smallest average miss |
 
 One network alone is partly luck. The same network with another start number missed by 208 or by 214. The average of five is much calmer.
+
+</details>
 
 ### What "corrected" means
 
@@ -248,7 +237,8 @@ The late hours get older weather because of this, and the model is worse there. 
 
 EirGrid's old forecasts on its page were very probably updated four times a day, so they know more than a forecast from the evening before. Only the days that this project saves itself are a fair comparison.
 
-### Cleaning the wind data
+<details>
+<summary><b>Cleaning the wind data</b></summary>
 
 | Problem in the data | What the program does |
 |---|---|
@@ -257,7 +247,10 @@ EirGrid's old forecasts on its page were very probably updated four times a day,
 | One of the four values of an hour is missing | The hour stays. If two are missing, it goes out |
 | EirGrid's "month" is always the last 30 days | The program asks in blocks of 30 days and counts the days in every answer |
 
-### The ten places
+</details>
+
+<details>
+<summary><b>The ten places</b></summary>
 
 | Place | Wind farm | Place | Wind farm |
 |---|---|---|---|
@@ -269,41 +262,7 @@ EirGrid's old forecasts on its page were very probably updated four times a day,
 
 These are real wind farms in nine counties. About 80 of 100 megawatts of Irish wind power stand in these counties.
 
-## Files that the robot writes
-
-Everything that the live page shows is a simple file in this repository, so everybody can check it.
-
-| File | What is in it |
-|---|---|
-| `forecasts/2026-12-28.csv` | my forecast and EirGrid's for each hour, with the time when they were saved |
-| `results/2026-12-28.csv` | the same hours, now with the real wind power |
-| `scores.csv` | one line for each finished day, with the miss of every forecast |
-| `challenger_scores.csv` | the model against the challenger |
-| `health.json` | alarms and the current lead, for the live page |
-
-This is how the first line of a saved forecast looks:
-
-```
-hour_utc,my_forecast,eirgrid,eirgrid_corrected,average_wind,made_at_utc
-2026-12-28 00:00,2722.4,3440.2,2734.7,12.7,2026-12-27 21:35
-```
-
-The forecast is for 28 December, and it was made on 27 December at 21:35. The commit of the robot on GitHub shows the time too.
-
-If a part fails, the rest goes on. The forecast is the most important step and runs first. If EirGrid does not send the real wind, the score waits for the next evening. After 4 days without a score an alarm rings, because a program that stops quietly is the worst kind of problem.
-
-## What the tests check
-
-There are 16 tests with small data that I made up. I also broke the code in five ways on purpose, and each time a test turned red.
-
-| About | Examples |
-|---|---|
-| Clean data | A stuck number goes out, but a short repeat stays. The double hour in autumn goes out |
-| No look into the future | Late hours take older weather. No hour looks into the next day. "Like today" does not use hours after 21:00 |
-| Fair score | Only hours count where every forecast is there |
-| Alarm | It rings when the forecast is too low or much worse than EirGrid. It is quiet on normal days |
-| Challenger | It needs two wins, one after the other |
-| Time | A forecast is saved only between the new weather and midnight |
+</details>
 
 ## What I learned
 
@@ -315,11 +274,25 @@ There are 16 tests with small data that I made up. I also broke the code in five
 
 The full story is in [notes.md](notes.md).
 
-## What I would build next
+## Limits
+
+- **It knows only wind and time.** If a wind farm is being repaired, or the grid has to stop a lot of wind, the model can not see it.
+- **It does not learn by itself.** The alarm says when it gets worse, but a person has to train it again.
+- **Ten places stand for the whole country.** Wind that hits only the farms between them can be missed.
+- **The old days are not a perfect comparison.** EirGrid's old forecasts knew newer weather. Only the live days are fair, and there are still very few of them.
+- **An evening can be missed.** If GitHub starts too late, that day has no forecast. It is never added later.
+
+## What comes next
 
 - A start that does not depend on GitHub's timer. On the evening of 28 December 2026 the robot started too late, so 29 December has no forecast.
 - A better look at December, when the model was too low. The reason may be that the grid stopped less wind, but this is not proven.
 - After 30 live days, the first real answer to the question who is better.
+
+## Where this could be used
+
+- **People who run a grid** need to know how much other power must be ready tomorrow.
+- **Companies that sell wind power** promise it one day before. A wrong promise costs them money.
+- **Any forecast that a company uses every day**, for example how many customers will come or how many parcels will arrive. The way of working is the same: save it before, score it after, compare it with something simple, and ring an alarm when it gets worse.
 
 ## Run it
 
@@ -370,7 +343,44 @@ The tests need `pip install -r requirements-tries.txt`, then `python -m pytest`.
 
 </details>
 
-## Words used here
+## Files that the robot writes
+
+Everything that the live page shows is a simple file in this repository, so everybody can check it.
+
+| File | What is in it |
+|---|---|
+| `forecasts/2026-12-28.csv` | my forecast and EirGrid's for each hour, with the time when they were saved |
+| `results/2026-12-28.csv` | the same hours, now with the real wind power |
+| `scores.csv` | one line for each finished day, with the miss of every forecast |
+| `challenger_scores.csv` | the model against the challenger |
+| `health.json` | alarms and the current lead, for the live page |
+
+This is how the first line of a saved forecast looks:
+
+```
+hour_utc,my_forecast,eirgrid,eirgrid_corrected,average_wind,made_at_utc
+2026-12-28 00:00,2722.4,3440.2,2734.7,12.7,2026-12-27 21:35
+```
+
+The forecast is for 28 December, and it was made on 27 December at 21:35. The commit of the robot on GitHub shows the time too.
+
+If a part fails, the rest goes on. The forecast is the most important step and runs first. If EirGrid does not send the real wind, the score waits for the next evening. After 4 days without a score an alarm rings, because a program that stops quietly is the worst kind of problem.
+
+## What the tests check
+
+There are 16 tests with small data that I made up. I also broke the code in five ways on purpose, and each time a test turned red.
+
+| About | Examples |
+|---|---|
+| Clean data | A stuck number goes out, but a short repeat stays. The double hour in autumn goes out |
+| No look into the future | Late hours take older weather. No hour looks into the next day. "Like today" does not use hours after 21:00 |
+| Fair score | Only hours count where every forecast is there |
+| Alarm | It rings when the forecast is too low or much worse than EirGrid. It is quiet on normal days |
+| Challenger | It needs two wins, one after the other |
+| Time | A forecast is saved only between the new weather and midnight |
+
+<details>
+<summary><b>Words used here</b></summary>
 
 | Word | What it means |
 |---|---|
@@ -381,6 +391,8 @@ The tests need `pip install -r requirements-tries.txt`, then `python -m pytest`.
 | Neural network | A model made of many small numbers that are changed step by step until the answers fit |
 | Drift | The world changes, and a good model slowly becomes a bad one |
 | Champion and challenger | The model that is in use, and the one that wants its place |
+
+</details>
 
 ## Credits
 
