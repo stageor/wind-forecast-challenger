@@ -10,6 +10,23 @@ Every evening, this project says how much electricity Ireland's wind farms will 
 
 *One day of the exam, 22 October 2026. Grey is the real wind power, blue is my forecast. On this day EirGrid was closer than me.*
 
+## Contents
+
+- [In short](#in-short)
+- [The problem in plain words](#the-problem-in-plain-words)
+- [Result of the final exam](#result-of-the-final-exam)
+- [What happens every evening](#what-happens-every-evening)
+- [Where this could be used](#where-this-could-be-used)
+- [The model](#the-model)
+- [The data](#the-data)
+- [Files that the robot writes](#files-that-the-robot-writes)
+- [What the tests check](#what-the-tests-check)
+- [What I learned](#what-i-learned)
+- [What I would build next](#what-i-would-build-next)
+- [Run it](#run-it)
+- [Words used here](#words-used-here)
+- [Credits](#credits)
+
 ## In short
 
 | Average miss on 178 days that no model had seen | Megawatts |
@@ -62,6 +79,34 @@ Two things make this comparison difficult:
 
 - EirGrid forecasts what the wind farms could make. The real number is lower, because the grid cannot always take all the wind. "Corrected" means that this usual difference is taken out.
 - On old days, EirGrid's page shows the newest version of its forecast. It knows newer weather than a forecast from the evening before.
+
+### Month by month
+
+Average miss in megawatts. The lowest number of each month is bold.
+
+| Month | This model | EirGrid, corrected | EirGrid, as published | List of wind speeds |
+|---|---|---|---|---|
+| July 2026 | **117** | 171 | 181 | 192 |
+| August 2026 | 148 | 132 | **110** | 230 |
+| September 2026 | **168** | 189 | 325 | 235 |
+| October 2026 | 212 | **191** | 321 | 269 |
+| November 2026 | **166** | 183 | 184 | 251 |
+| December 2026, 25 days | 265 | 257 | **207** | 319 |
+
+The model wins three months and loses three. Looking at single days, it was closer than corrected EirGrid on 96 of 178. This is why I say "not proven", also when the average looks good.
+
+The time of the day matters too. Before 18:00 the model misses by 166 and corrected EirGrid by 184. From 18:00 it is 207 against 187. For these late hours the exam had to use older weather, see [What the model may know](#what-the-model-may-know).
+
+### How I know that it is not proven
+
+178 days are only one sample. With other days, the result would be a little different. The program plays this through:
+
+1. It takes the lead of the model on each of the 178 days.
+2. It draws 178 days by chance. Some come twice, some never.
+3. It writes down the average lead of these days, and does this 3,000 times.
+4. It looks where 95 of 100 of these averages lie: between -3 and 21.
+
+If zero were outside this range, I would say "better". This rule was on GitHub before the exam ran.
 
 ### What these numbers mean
 
@@ -119,6 +164,55 @@ The forecast is the average of two parts:
 
 Each part alone was weaker than both together, because they make different mistakes. The input is the wind at 10 wind farms from three weather services, the hour, the weekday and the day of the year.
 
+### What goes into the model
+
+For each hour the model gets 105 numbers:
+
+| Group | Numbers | What it is |
+|---|---|---|
+| Wind speed | 30 | 10 places, each from 3 weather services |
+| Wind direction | 60 | the same, written as two numbers: how much from the north, how much from the east. 359 degrees and 1 degree are nearly the same wind, but as plain numbers they are far apart |
+| Clock | 3 | hour, weekday, day of the year |
+| Averages | 5 | average of each weather service, average of all, and how much they disagree |
+| Same day | 7 | wind 1 and 3 hours before and after, and the average, strongest and weakest wind of the day |
+
+The clock looks strange in a wind forecast. The wind does not know what day it is, but the grid does. At night and on weekends people need less electricity, so the grid can take less wind. This is my explanation for why it helped so much.
+
+### How it got better, step by step
+
+These are the practice days, January to June 2026. A lower number is better.
+
+| Step | Average miss |
+|---|---|
+| Tomorrow is like today | 842 |
+| Always the average | 792 |
+| EirGrid, as published | 318 |
+| List of wind speeds, no machine learning | 261 |
+| Trees with 30 wind speeds | 234 |
+| and wind direction | 229 |
+| and the clock | 219 |
+| and averages | 212 |
+| *EirGrid, corrected* | *209* |
+| and the whole day | 208 |
+| Trees with more careful learning | 204 |
+| **Trees and networks together** | **about 198** |
+
+### How the two parts are set up
+
+| Trees | | Networks | |
+|---|---|---|---|
+| Number of trees | 600 | Number of networks | 5, the answer is their average |
+| Learning rate | 0.03 | Layers | 128 and 64 neurons |
+| Columns for each split | 30% | Switched off by chance while learning | 20% |
+| Fewest rows in one leaf | 60 | Rounds of learning | 25 |
+| Goal | smallest average miss | Goal | smallest average miss |
+
+One network alone is partly luck. The same network with another start number missed by 208 or by 214. The average of five is much calmer.
+
+### What "corrected" means
+
+EirGrid says what the wind farms could make. The real number is usually lower. To make the comparison fair, the program puts EirGrid's old forecasts into groups of 250 megawatts and looks how much wind power really came in each group. Then it uses this real number. It is a simple table, and it makes EirGrid's forecast much better, from 221 to 185. I could compare only with the 221, and my model would look much better than it is.
+
 ### How the days were split
 
 The days are cut in order of time, so the model never learns from a day that comes after the exam day.
@@ -139,9 +233,77 @@ This was pushed to GitHub before the first model existed.
 | EirGrid's own wind forecast | EirGrid Smart Grid Dashboard | since 1 March 2024 |
 | Wind at 100 metres, forecasts of three weather services | Open-Meteo | since 8 March 2024, for 10 wind farms |
 
+### What the model may know
+
 The model never sees the real weather of a day. It only gets what the weather services had said by 21:00 UTC on the evening before. Real weather would make the test look good, but nobody has it when the forecast is made.
 
+This needs care in the old data. The archive of weather forecasts says "1 day before" for every hour. For tomorrow at 23:00, this means today at 23:00, and that is two hours after my forecast. So the program uses a simple rule:
+
+| Hour of tomorrow | Weather forecast that it uses |
+|---|---|
+| 00:00 to 17:00 | the one from 1 day before |
+| 18:00 to 23:00 | the one from 2 days before |
+
+The late hours get older weather because of this, and the model is worse there. It is the honest way. In the live forecast there is no such gap.
+
 EirGrid's old forecasts on its page were very probably updated four times a day, so they know more than a forecast from the evening before. Only the days that this project saves itself are a fair comparison.
+
+### Cleaning the wind data
+
+| Problem in the data | What the program does |
+|---|---|
+| In spring, one hour does not exist. In autumn, one hour comes twice | Everything is saved in UTC, which has no summer time. The double hour goes out, because nobody can say which one it is |
+| On 1 May 2025 the number stood still at 145 for eight hours | The same number for two hours or longer goes out. The wind of a whole country is never that quiet |
+| One of the four values of an hour is missing | The hour stays. If two are missing, it goes out |
+| EirGrid's "month" is always the last 30 days | The program asks in blocks of 30 days and counts the days in every answer |
+
+### The ten places
+
+| Place | Wind farm | Place | Wind farm |
+|---|---|---|---|
+| Kerry, south | Grousemount | Offaly | Mountlucas |
+| Kerry, north | Cloghboola | Mayo | Oweninny |
+| Cork | Boggeragh | Donegal | Meentycat |
+| Tipperary | Garracummer | Sligo | Derrysallagh |
+| Galway | Galway Wind Park | Wexford | Castledockrell |
+
+These are real wind farms in nine counties. About 80 of 100 megawatts of Irish wind power stand in these counties.
+
+## Files that the robot writes
+
+Everything that the live page shows is a simple file in this repository, so everybody can check it.
+
+| File | What is in it |
+|---|---|
+| `forecasts/2026-12-28.csv` | my forecast and EirGrid's for each hour, with the time when they were saved |
+| `results/2026-12-28.csv` | the same hours, now with the real wind power |
+| `scores.csv` | one line for each finished day, with the miss of every forecast |
+| `challenger_scores.csv` | the model against the challenger |
+| `health.json` | alarms and the current lead, for the live page |
+
+This is how the first line of a saved forecast looks:
+
+```
+hour_utc,my_forecast,eirgrid,eirgrid_corrected,average_wind,made_at_utc
+2026-12-28 00:00,2722.4,3440.2,2734.7,12.7,2026-12-27 21:35
+```
+
+The forecast is for 28 December, and it was made on 27 December at 21:35. The commit of the robot on GitHub shows the time too.
+
+If a part fails, the rest goes on. The forecast is the most important step and runs first. If EirGrid does not send the real wind, the score waits for the next evening. After 4 days without a score an alarm rings, because a program that stops quietly is the worst kind of problem.
+
+## What the tests check
+
+There are 16 tests with small data that I made up. I also broke the code in five ways on purpose, and each time a test turned red.
+
+| About | Examples |
+|---|---|
+| Clean data | A stuck number goes out, but a short repeat stays. The double hour in autumn goes out |
+| No look into the future | Late hours take older weather. No hour looks into the next day. "Like today" does not use hours after 21:00 |
+| Fair score | Only hours count where every forecast is there |
+| Alarm | It rings when the forecast is too low or much worse than EirGrid. It is quiet on normal days |
+| Challenger | It needs two wins, one after the other |
+| Time | A forecast is saved only between the new weather and midnight |
 
 ## What I learned
 
@@ -182,6 +344,43 @@ The tests need `pip install -r requirements-tries.txt`, then `python -m pytest`.
 `simple_rules.py`, `first_model.py`, `tries.py` and `network_tries.py` show how the model grew. The last two need `requirements-tries.txt` too, because MLflow keeps the list of all tries. `try_checks.py` tries the alarm and the challenger rule on old days.
 
 `notes.md` tells what broke and how I fixed it.
+
+<details>
+<summary><b>What each file does</b></summary>
+
+| File | What it does |
+|---|---|
+| `daily.py` | What the robot starts every evening: forecast, score, check |
+| `forecast.py` | Asks for tomorrow's wind, makes the forecast and saves it |
+| `score.py` | Compares finished days with the real wind power |
+| `check.py`, `drift.py`, `challenger.py` | Alarms, and the rule for a new model |
+| `get_wind.py`, `eirgrid.py`, `live_wind.py` | Get wind power from EirGrid, old days and new days |
+| `get_weather.py` | Gets old weather forecasts from Open-Meteo |
+| `clean_wind.py`, `make_table.py` | Clean the data and make one table for learning |
+| `columns.py` | Makes the 105 numbers for each hour |
+| `my_model.py`, `network.py` | The trees, the networks and their average |
+| `train_for_real.py`, `model/` | Train the model for the live days, and the saved model |
+| `simple_rules.py` | The simple ways that the model must beat |
+| `first_model.py`, `tries.py`, `network_tries.py` | How the model grew |
+| `exam.py`, `exam_result.txt` | The final exam and its rules |
+| `days.py`, `luck.py` | How the days are split, and if a lead can be luck |
+| `eirgrid_jumps.py`, `look_at_day.py`, `try_checks.py` | Small programs to look at the data and to try the alarms |
+| `places.csv` | The ten wind farms |
+| `docs/` | The live page |
+
+</details>
+
+## Words used here
+
+| Word | What it means |
+|---|---|
+| Megawatt | How much electricity is made at one moment |
+| Grid | All power lines of a country together. In Ireland, EirGrid runs it |
+| UTC | World time, without summer and winter time |
+| Gradient boosting | Many small decision trees, each one repairs mistakes of the ones before |
+| Neural network | A model made of many small numbers that are changed step by step until the answers fit |
+| Drift | The world changes, and a good model slowly becomes a bad one |
+| Champion and challenger | The model that is in use, and the one that wants its place |
 
 ## Credits
 
