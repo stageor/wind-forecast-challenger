@@ -59,7 +59,14 @@ Follow one forecast.
 - **The day happens.** Nobody can do anything now.
 - **One evening later** the program gets the real wind power and writes down how far each forecast was away.
 
-The first live day was 28 December 2026. The model missed by 231 megawatts, corrected EirGrid by 192 and EirGrid as published by 452. One day says nothing about who is better, but it is in `scores.csv` like every other day.
+The first two live days, average miss in megawatts:
+
+| Day | This model | EirGrid, corrected | EirGrid, as published | Tomorrow is like today |
+|---|---|---|---|---|
+| 28 December 2026 | 231 | **192** | 452 | 941 |
+| 30 December 2026 | 226 | **142** | 637 | 381 |
+
+Corrected EirGrid was closer on both days. Two days say little about who is better, but a bad start belongs here too. Every new day is added to [`scores.csv`](scores.csv).
 
 ```mermaid
 flowchart LR
@@ -80,13 +87,13 @@ A robot on GitHub Actions runs `daily.py`. A forecast is saved only between 20:3
 Two rules were on GitHub before the first live day:
 
 - **Alarm:** it rings when the average of the last 14 days is more than 120 megawatts too high or too low, or when the model's miss is 1.4 times as big as the miss of corrected EirGrid. On the practice days it never rang. On the 178 exam days it would have rung on 24, most of them in December, when the model really was too low.
-- **Challenger:** the average of the model and corrected EirGrid is tested on the same live days. It replaces the model only if it wins two checks one after the other, and there is one check every 30 days. With one win, a challenger that is no better would get in by luck in about 10 of 100 tries. With two wins, in about 5.
+- **Challenger:** the average of the model and corrected EirGrid is tested on the same live days. It replaces the model only if it wins two checks one after the other, and there is one check every 30 days. With one win, a challenger that is no better would get in by luck in about 10% of tries. With two wins, in about 5%.
 
 The robot only reports. Changing the model stays a decision for a person.
 
 ## Result of the final exam
 
-178 days, from 1 July to 25 December 2026. No model saw them before. The rules were pushed before the exam ran, and it ran one time. `exam_result.txt` has the full output.
+178 days, from 1 July to 25 December 2026. No model saw them before. The rules were pushed before the exam ran, and it ran once. `exam_result.txt` has the full output.
 
 | Forecast | Average miss in megawatts |
 |---|---|
@@ -129,7 +136,7 @@ The time of the day matters too. Before 18:00 the model misses by 166 and correc
 1. It takes the lead of the model on each of the 178 days.
 2. It draws 178 days by chance. Some come twice, some never.
 3. It writes down the average lead of these days, and does this 3,000 times.
-4. It looks where 95 of 100 of these averages lie: between -3 and 21.
+4. It looks where 95% of these averages lie: between -3 and 21.
 
 If zero were outside this range, I would say "better". This rule was on GitHub before the exam ran.
 
@@ -152,6 +159,9 @@ Each part alone was weaker than both together, because they make different mista
 
 ### What goes into the model
 
+<details>
+<summary><b>See the 105 numbers</b></summary>
+
 For each hour the model gets 105 numbers:
 
 | Group | Numbers | What it is |
@@ -163,6 +173,8 @@ For each hour the model gets 105 numbers:
 | Same day | 7 | wind 1 and 3 hours before and after, and the average, strongest and weakest wind of the day |
 
 The clock looks strange in a wind forecast. The wind does not know what day it is, but the grid does. At night and on weekends people need less electricity, so the grid can take less wind. This is my explanation for why it helped so much.
+
+</details>
 
 ### How it got better, step by step
 
@@ -200,9 +212,12 @@ One network alone is partly luck. The same network with another start number mis
 
 ### What "corrected" means
 
-EirGrid says what the wind farms could make. The real number is usually lower. To make the comparison fair, the program puts EirGrid's old forecasts into groups of 250 megawatts and looks how much wind power really came in each group. Then it uses this real number. It is a simple table, and it makes EirGrid's forecast much better, from 221 to 185. I could compare only with the 221, and my model would look much better than it is.
+EirGrid says what the wind farms could make. The real number is usually lower. To make the comparison fair, the program puts EirGrid's old forecasts into groups of 250 megawatts and looks at how much wind power really came in each group. Then it uses this real number. It is a simple table, and it makes EirGrid's forecast much better, from 221 to 185. I could compare only with the 221, and my model would look much better than it is.
 
 ### How the days were split
+
+<details>
+<summary><b>See the three parts</b></summary>
 
 The days are cut in order of time, so the model never learns from a day that comes after the exam day.
 
@@ -210,9 +225,11 @@ The days are cut in order of time, so the model never learns from a day that com
 |---|---|---|
 | Learning | 8 March 2024 to 31 December 2025 | teaching the models |
 | Practice | 1 January to 30 June 2026 | trying ideas, as often as I wanted |
-| Exam | 1 July to 25 December 2026 | one time, at the end |
+| Exam | 1 July to 25 December 2026 | once, at the end |
 
 This was pushed to GitHub before the first model existed.
+
+</details>
 
 ## The data
 
@@ -242,9 +259,9 @@ EirGrid's old forecasts on its page were very probably updated four times a day,
 
 | Problem in the data | What the program does |
 |---|---|
-| In spring, one hour does not exist. In autumn, one hour comes twice | Everything is saved in UTC, which has no summer time. The double hour goes out, because nobody can say which one it is |
-| On 1 May 2025 the number stood still at 145 for eight hours | The same number for two hours or longer goes out. The wind of a whole country is never that quiet |
-| One of the four values of an hour is missing | The hour stays. If two are missing, it goes out |
+| In spring, one hour does not exist. In autumn, one hour comes twice | Everything is saved in UTC, which has no summer time. The double hour is removed, because nobody can say which one it is |
+| On 1 May 2025 the number stood still at 145 for eight hours | The same number for two hours or longer is removed. The wind of a whole country is never that quiet |
+| One of the four values of an hour is missing | The hour stays. If two are missing, it is removed |
 | EirGrid's "month" is always the last 30 days | The program asks in blocks of 30 days and counts the days in every answer |
 
 </details>
@@ -260,7 +277,7 @@ EirGrid's old forecasts on its page were very probably updated four times a day,
 | Tipperary | Garracummer | Sligo | Derrysallagh |
 | Galway | Galway Wind Park | Wexford | Castledockrell |
 
-These are real wind farms in nine counties. About 80 of 100 megawatts of Irish wind power stand in these counties.
+These are real wind farms in nine counties. About 80% of Irish wind power stands in these counties.
 
 </details>
 
@@ -276,7 +293,7 @@ The full story is in [notes.md](notes.md).
 
 ## Limits
 
-- **It knows only wind and time.** If a wind farm is being repaired, or the grid has to stop a lot of wind, the model can not see it.
+- **It knows only wind and time.** If a wind farm is being repaired, or the grid has to stop a lot of wind, the model cannot see it.
 - **It does not learn by itself.** The alarm says when it gets worse, but a person has to train it again.
 - **Ten places stand for the whole country.** Wind that hits only the farms between them can be missed.
 - **The old days are not a perfect comparison.** EirGrid's old forecasts knew newer weather. Only the live days are fair, and there are still very few of them.
@@ -345,7 +362,7 @@ The tests need `pip install -r requirements-tries.txt`, then `python -m pytest`.
 
 ## Files that the robot writes
 
-Everything that the live page shows is a simple file in this repository, so everybody can check it.
+Everything that the live page shows is a simple file in this repository, so anybody can check it.
 
 | File | What is in it |
 |---|---|
@@ -368,16 +385,21 @@ If a part fails, the rest goes on. The forecast is the most important step and r
 
 ## What the tests check
 
+<details>
+<summary><b>See the tests</b></summary>
+
 There are 16 tests with small data that I made up. I also broke the code in five ways on purpose, and each time a test turned red.
 
 | About | Examples |
 |---|---|
-| Clean data | A stuck number goes out, but a short repeat stays. The double hour in autumn goes out |
+| Clean data | A stuck number is removed, but a short repeat stays. The double hour in autumn is removed |
 | No look into the future | Late hours take older weather. No hour looks into the next day. "Like today" does not use hours after 21:00 |
 | Fair score | Only hours count where every forecast is there |
 | Alarm | It rings when the forecast is too low or much worse than EirGrid. It is quiet on normal days |
 | Challenger | It needs two wins, one after the other |
 | Time | A forecast is saved only between the new weather and midnight |
+
+</details>
 
 <details>
 <summary><b>Words used here</b></summary>
